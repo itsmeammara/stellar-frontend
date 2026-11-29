@@ -1,0 +1,830 @@
+'use client';
+
+import {
+  AnimatePresence,
+  motion,
+  useScroll,
+  useTransform,
+} from 'framer-motion';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useRef, useState } from 'react';
+import { Reveal } from '@/components/Reveal';
+import { StickyFeaturedProperties } from '@/components/StickyFeaturedProperties';
+import { WaveBlock, WaveItem, WaveWords } from '@/components/WaveText';
+import type { Project } from '@/types/project';
+
+interface HomeContentProps {
+  projects: Project[];
+}
+
+const HERO_POSTER_URL =
+  'https://images.unsplash.com/photo-1534430480872-3498386e7856?auto=format&fit=crop&w=2000&q=85';
+
+const COMMUNITY_BANNER_URL =
+  'https://images.unsplash.com/photo-1522083165195-3424ed129620?auto=format&fit=crop&w=2000&q=85';
+
+const TALK_LEFT_IMAGE =
+  'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=900&q=85';
+
+const TALK_RIGHT_IMAGE =
+  'https://images.unsplash.com/photo-1479839672679-a46483c0e7c8?auto=format&fit=crop&w=900&q=85';
+
+const BOROUGHS = [
+  {
+    name: 'Manhattan',
+    imageUrl:
+      'https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=1400&q=85',
+    caption: 'Upper West Side, SoHo & Lower Manhattan',
+  },
+  {
+    name: 'Brooklyn',
+    imageUrl:
+      'https://images.unsplash.com/photo-1555109307-f7d9da25c244?auto=format&fit=crop&w=1400&q=85',
+    caption: 'Historic brownstone blocks & waterfront residences',
+  },
+  {
+    name: 'Queens',
+    imageUrl:
+      'https://images.unsplash.com/photo-1518391846015-55a9cc003b25?auto=format&fit=crop&w=1400&q=85',
+    caption: 'Vibrant transit-connected neighborhoods',
+  },
+  {
+    name: 'Bronx',
+    imageUrl:
+      'https://images.unsplash.com/photo-1479839672679-a46483c0e7c8?auto=format&fit=crop&w=1400&q=85',
+    caption: 'Grand Concourse & community-anchored housing',
+  },
+  {
+    name: 'Westchester',
+    imageUrl:
+      'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1400&q=85',
+    caption: 'Tree-lined avenues & commuter-friendly estates',
+  },
+];
+
+const KEY_FIGURES_ROW_1 = [
+  { value: '40+', label: 'Years in business' },
+  { value: '12,000+', label: 'Apartments' },
+  { value: '100+', label: 'Properties' },
+];
+
+const KEY_FIGURES_ROW_2 = [
+  { value: '3M+', label: 'Sqft of Office & Retail' },
+  { value: '$2B+', label: 'In acquisitions since 2011' },
+  { value: '500+', label: 'Employees' },
+];
+
+const CAPABILITY_CARDS = [
+  {
+    title: 'Acquisitions & Investments',
+    href: '/approach',
+    imageUrl:
+      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1000&q=85',
+  },
+  {
+    title: 'Leasing & Operations',
+    href: '/properties',
+    imageUrl:
+      'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1000&q=85',
+  },
+  {
+    title: 'Development & Construction',
+    href: '/approach',
+    imageUrl:
+      'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1000&q=85',
+  },
+  {
+    title: 'Affordable Housing',
+    href: '/properties',
+    imageUrl:
+      'https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=1000&q=85',
+  },
+];
+
+const LATEST_NEWS = [
+  {
+    publication: 'COMMERCIAL OBSERVER',
+    headline:
+      'Stellar Management Unveils Capital Upgrades Across Lower Manhattan Office Portfolio',
+    excerpt:
+      'New architectural lobbies, tenant lounges, and sustainability retrofits bring modern workplace hospitality to 156 William Street.',
+    readTime: '4 min read',
+    imageUrl:
+      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1000&q=85',
+  },
+  {
+    publication: 'NEWS 12 BROOKLYN',
+    headline:
+      'Community Partnerships Expand Youth & Cultural Programming Across Brooklyn Residences',
+    excerpt:
+      'Stellar’s neighborhood initiative funds local arts workshops and green courtyard spaces for families across the borough.',
+    readTime: '3 min read',
+    imageUrl:
+      'https://images.unsplash.com/photo-1555109307-f7d9da25c244?auto=format&fit=crop&w=1000&q=85',
+  },
+];
+
+interface InlinePhotoProps {
+  src: string;
+  fallbackSrc: string;
+  alt: string;
+}
+
+function InlinePhoto({ src, fallbackSrc, alt }: InlinePhotoProps) {
+  const [imgSrc, setImgSrc] = useState(src);
+
+  return (
+    <WaveItem className="relative mx-2 h-[0.82em] w-[1.75em] overflow-hidden rounded-sm bg-zinc-200 align-middle sm:mx-3">
+      <Image
+        src={imgSrc}
+        alt={alt}
+        fill
+        sizes="(max-width: 768px) 96px, 160px"
+        onError={() => {
+          if (imgSrc !== fallbackSrc) {
+            setImgSrc(fallbackSrc);
+          }
+        }}
+        className="object-cover"
+      />
+    </WaveItem>
+  );
+}
+
+export function HomeContent({ projects }: HomeContentProps) {
+  const [activeBoroughIndex, setActiveBoroughIndex] = useState(0);
+
+  const heroRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress: heroProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+  const heroImageY = useTransform(heroProgress, [0, 1], ['0%', '18%']);
+  const heroImageScale = useTransform(heroProgress, [0, 1], [1, 1.1]);
+  const heroContentY = useTransform(heroProgress, [0, 1], [0, -60]);
+  const heroContentOpacity = useTransform(heroProgress, [0, 1], [1, 0.2]);
+
+  const communityRef = useRef<HTMLDivElement | null>(null);
+  const { scrollYProgress: communityProgress } = useScroll({
+    target: communityRef,
+    offset: ['start end', 'end start'],
+  });
+  const communityY = useTransform(communityProgress, [0, 1], ['-8%', '8%']);
+
+  const activeBorough = BOROUGHS[activeBoroughIndex];
+  const featuredItems = projects.slice(0, 4).map((project) => ({
+    title: project.titleEn,
+    subtitle: project.category,
+    image: project.imageUrl,
+    href: `/work/${project.slug}`,
+  }));
+
+  return (
+    <div className="overflow-x-clip bg-white text-[#111111]">
+      {/* 1. Hero Section */}
+      <section
+        ref={heroRef}
+        className="relative -mt-16 flex min-h-screen flex-col justify-between overflow-hidden px-6 pb-12 pt-32 text-white md:px-12 md:pb-16"
+      >
+        <div className="absolute inset-0 overflow-hidden bg-[#0B1B4D]">
+          <motion.div
+            style={{ y: heroImageY, scale: heroImageScale }}
+            className="relative h-full w-full"
+          >
+            <video
+              src="/videos/hero.mp4"
+              autoPlay
+              loop
+              muted
+              playsInline
+              poster={HERO_POSTER_URL}
+              className="h-full w-full object-cover"
+            />
+          </motion.div>
+        </div>
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/40"
+        />
+
+        <motion.div
+          style={{ y: heroContentY, opacity: heroContentOpacity }}
+          className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-between"
+        >
+          <div className="pt-8 md:pt-14">
+            <h1 className="max-w-3xl font-sans text-5xl font-light leading-[1.03] tracking-tight text-white sm:text-7xl md:text-8xl">
+              <motion.span
+                initial={{ y: 40, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{
+                  duration: 0.75,
+                  delay: 0.06,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                className="block"
+              >
+                We help
+              </motion.span>
+              <motion.span
+                initial={{ y: 40, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{
+                  duration: 0.75,
+                  delay: 0.16,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                className="block"
+              >
+                New Yorkers
+              </motion.span>
+              <motion.span
+                initial={{ y: 40, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{
+                  duration: 0.75,
+                  delay: 0.26,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                className="block"
+              >
+                find{' '}
+                <span className="font-serif italic font-light text-white">
+                  home
+                </span>
+              </motion.span>
+            </h1>
+
+            <motion.p
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.75,
+                delay: 0.38,
+                ease: [0.16, 1, 0.3, 1],
+              }}
+              className="mt-6 max-w-md text-sm leading-relaxed text-white/85 sm:text-base"
+            >
+              Since 1985, creating, investing, developing &amp; living NYC real
+              estate.
+            </motion.p>
+          </div>
+
+          <div className="mt-12 flex items-end justify-between gap-8">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.6, duration: 0.6 }}
+              className="hidden flex-col items-center gap-3 sm:flex"
+            >
+              <span className="font-mono text-[10px] uppercase tracking-[0.28em] text-white/60 [writing-mode:vertical-rl]">
+                Scroll
+              </span>
+              <div className="relative h-14 w-px overflow-hidden bg-white/25">
+                <motion.span
+                  animate={{ y: ['-100%', '100%'] }}
+                  transition={{
+                    duration: 1.8,
+                    repeat: Infinity,
+                    ease: 'easeInOut',
+                  }}
+                  className="absolute inset-x-0 top-0 h-1/2 bg-white"
+                />
+              </div>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 28 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.75,
+                delay: 0.45,
+                ease: [0.16, 1, 0.3, 1],
+              }}
+              className="ml-auto flex w-full max-w-xs flex-col gap-3 sm:max-w-sm"
+            >
+              <Link
+                href="/purpose"
+                className="group block rounded-sm border border-white/20 bg-black/55 p-6 backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-white/50 hover:bg-black/75"
+              >
+                <div className="flex items-center justify-between gap-4">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/75">
+                    Affordable Housing
+                  </span>
+                  <span className="font-mono text-xs text-white transition-transform duration-300 group-hover:translate-x-1.5">
+                    →
+                  </span>
+                </div>
+                <p className="mt-3 font-serif text-xl font-light leading-snug text-white sm:text-2xl">
+                  We Build Housing That Supports All New Yorkers
+                </p>
+              </Link>
+
+              <Link
+                href="/properties"
+                className="group flex w-full items-center justify-between rounded-sm bg-white px-6 py-4 font-sans text-sm font-medium text-[#0B1B4D] transition-all duration-300 hover:-translate-y-1 hover:bg-zinc-100"
+              >
+                <span>Rent now</span>
+                <span className="transition-transform duration-300 group-hover:translate-x-1.5">
+                  →
+                </span>
+              </Link>
+            </motion.div>
+          </div>
+        </motion.div>
+      </section>
+
+      {/* 2. WHAT WE DO (Inline-Image Headline) */}
+      <section className="mx-auto max-w-6xl bg-white px-6 py-28 text-center md:px-12 md:py-36">
+        <Reveal>
+          <p className="mb-8 font-mono text-xs uppercase tracking-[0.28em] text-[#0B1B4D]">
+            WHAT WE DO
+          </p>
+        </Reveal>
+
+        <h2 className="font-sans text-3xl font-light leading-[1.35] tracking-tight text-[#111111] sm:text-5xl md:text-6xl">
+          <WaveBlock>
+            <WaveWords text="From" />
+            <WaveWords text="historic" className="font-serif italic" />
+            <WaveWords text="blocks" />
+            <InlinePhoto
+              src="/images/inline-1.jpg"
+              fallbackSrc="https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=600&q=80"
+              alt="Historic New York residential block"
+            />
+            <WaveWords text="to" />
+            <WaveWords text="new" className="font-serif italic" />
+            <WaveWords text="developments, we create the" />
+            <WaveWords text="spaces" className="font-serif italic" />
+            <InlinePhoto
+              src="/images/inline-2.jpg"
+              fallbackSrc="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=600&q=80"
+              alt="Modern New York architecture"
+            />
+            <WaveWords text="where New Yorkers live, work" />
+            <InlinePhoto
+              src="/images/inline-3.jpg"
+              fallbackSrc="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=600&q=80"
+              alt="New York neighborhood waterfront"
+            />
+            <WaveWords
+              text="& thrive"
+              className="font-serif italic text-[#0B1B4D]"
+            />
+          </WaveBlock>
+        </h2>
+      </section>
+
+      {/* 3. Explore Our Backyard (Interactive Boroughs Section) */}
+      <section className="border-t border-black/10 bg-white px-6 py-24 md:px-12 md:py-32">
+        <div className="mx-auto grid max-w-7xl items-start gap-12 lg:grid-cols-12 lg:gap-16">
+          <div className="lg:col-span-6">
+            <Reveal>
+              <h2 className="font-sans text-4xl font-light leading-[1.08] tracking-tight text-[#111111] sm:text-5xl md:text-6xl">
+                Explore our
+                <br />
+                <span className="font-serif italic text-[#0B1B4D]">
+                  backyard
+                </span>
+              </h2>
+            </Reveal>
+
+            <div className="mt-12 border-t border-black/15">
+              {BOROUGHS.map((borough, index) => {
+                const isActive = activeBoroughIndex === index;
+                return (
+                  <motion.button
+                    key={borough.name}
+                    type="button"
+                    initial={{ opacity: 0, y: 32 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 'some' }}
+                    transition={{
+                      duration: 0.7,
+                      delay: index * 0.06,
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
+                    onMouseEnter={() => setActiveBoroughIndex(index)}
+                    onClick={() => setActiveBoroughIndex(index)}
+                    className={`group flex w-full items-center justify-between border-b border-black/15 py-5 text-left transition-colors ${
+                      isActive
+                        ? 'border-[#0B1B4D] text-[#0B1B4D]'
+                        : 'text-[#111111] hover:border-[#0B1B4D] hover:text-[#0B1B4D]'
+                    }`}
+                  >
+                    <span className="font-serif text-2xl font-light transition-transform duration-300 group-hover:translate-x-2 sm:text-3xl">
+                      {borough.name}
+                    </span>
+                    <span
+                      className={`font-mono text-sm transition-transform duration-300 ${
+                        isActive
+                          ? 'translate-x-1.5 text-[#0B1B4D]'
+                          : 'text-zinc-400 group-hover:translate-x-1.5 group-hover:text-[#0B1B4D]'
+                      }`}
+                    >
+                      →
+                    </span>
+                  </motion.button>
+                );
+              })}
+            </div>
+
+            <Reveal delay={0.12}>
+              <p className="mt-10 max-w-md text-sm leading-relaxed text-zinc-600 sm:text-base">
+                From quiet corners to bustling avenues, see what&apos;s
+                available across our New York portfolio.
+              </p>
+              <div className="mt-6">
+                <Link
+                  href="/properties"
+                  className="group inline-flex items-center gap-3 rounded-full border border-[#0B1B4D]/30 px-7 py-3.5 font-mono text-xs font-medium uppercase tracking-[0.18em] text-[#0B1B4D] transition-all duration-300 hover:-translate-y-1 hover:bg-[#0B1B4D] hover:text-white"
+                >
+                  <span>View all neighborhoods</span>
+                  <span className="transition-transform duration-300 group-hover:translate-x-1.5">
+                    →
+                  </span>
+                </Link>
+              </div>
+            </Reveal>
+          </div>
+
+          <Reveal delay={0.1} className="lg:col-span-6">
+            <div className="group relative aspect-[4/5] w-full overflow-hidden rounded-sm bg-zinc-100">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeBorough.name}
+                  initial={{ opacity: 0, scale: 1.04 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                  className="relative h-full w-full"
+                >
+                  <Image
+                    src={activeBorough.imageUrl}
+                    alt={`${activeBorough.name} New York skyline`}
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 50vw"
+                    className="object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent p-6 text-white">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/75">
+                      {activeBorough.name}
+                    </p>
+                    <p className="mt-1 font-serif text-xl font-light text-white">
+                      {activeBorough.caption}
+                    </p>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* 4. KEY FIGURES (Deep Navy #0B1B4D Band) */}
+      <section className="w-full bg-[#0B1B4D] px-6 py-24 text-white md:px-12 md:py-36">
+        <div className="mx-auto max-w-7xl">
+          <div className="text-center">
+            <Reveal>
+              <p className="mb-6 font-mono text-xs uppercase tracking-[0.28em] text-white/75">
+                KEY FIGURES
+              </p>
+            </Reveal>
+
+            <h2 className="mx-auto max-w-4xl font-serif text-4xl font-light leading-[1.1] tracking-tight text-white sm:text-6xl">
+              <WaveBlock delay={0.05}>
+                <WaveWords text="Where numbers reflect" />
+                <WaveWords
+                  text="people, places, and purpose"
+                  className="italic text-white/90"
+                />
+              </WaveBlock>
+            </h2>
+          </div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 32 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.7, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+            className="mt-20 border-y border-white/20"
+          >
+            <div className="grid divide-y divide-white/20 border-b border-white/20 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              {KEY_FIGURES_ROW_1.map((figure, index) => (
+                <motion.div
+                  key={figure.label}
+                  initial={{ opacity: 0, y: 32 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 'some' }}
+                  transition={{
+                    duration: 0.7,
+                    delay: index * 0.08,
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
+                  className="px-6 py-10 text-center sm:px-8 sm:py-12"
+                >
+                  <p className="font-serif text-5xl font-light tracking-tight text-white sm:text-6xl">
+                    {figure.value}
+                  </p>
+                  <p className="mt-3 font-mono text-xs uppercase tracking-[0.2em] text-white/75">
+                    {figure.label}
+                  </p>
+                </motion.div>
+              ))}
+            </div>
+
+            <div className="grid divide-y divide-white/20 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              {KEY_FIGURES_ROW_2.map((figure, index) => (
+                <motion.div
+                  key={figure.label}
+                  initial={{ opacity: 0, y: 32 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 'some' }}
+                  transition={{
+                    duration: 0.7,
+                    delay: 0.12 + index * 0.08,
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
+                  className="px-6 py-10 text-center sm:px-8 sm:py-12"
+                >
+                  <p className="font-serif text-5xl font-light tracking-tight text-white sm:text-6xl">
+                    {figure.value}
+                  </p>
+                  <p className="mt-3 font-mono text-xs uppercase tracking-[0.2em] text-white/75">
+                    {figure.label}
+                  </p>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* 5. Featured Properties Sticky Scroll-Driven Slider */}
+      <StickyFeaturedProperties items={featuredItems} />
+
+      {/* 6. ABOUT US + Full-Width Community Banner */}
+      <section className="bg-white px-6 py-24 text-center md:px-12 md:py-32">
+        <div className="mx-auto max-w-4xl">
+          <Reveal>
+            <p className="mb-6 font-mono text-xs uppercase tracking-[0.28em] text-[#0B1B4D]">
+              ABOUT US
+            </p>
+          </Reveal>
+
+          <h2 className="font-sans text-3xl font-light leading-[1.2] tracking-tight text-[#111111] sm:text-5xl md:text-6xl">
+            <WaveBlock>
+              <WaveWords text="We don't just invest in properties – we invest in people, communities, and the future of" />
+              <WaveWords
+                text="New York City"
+                className="font-serif italic text-[#0B1B4D]"
+              />
+            </WaveBlock>
+          </h2>
+
+          <Reveal delay={0.1}>
+            <p className="mx-auto mt-8 max-w-2xl text-sm leading-relaxed text-zinc-600 sm:text-base">
+              We take a hands-on approach to every asset – unlocking intrinsic
+              value to ensure our properties thrive while enhancing the
+              communities we serve.
+            </p>
+            <div className="mt-10">
+              <Link
+                href="/about"
+                className="inline-flex items-center gap-3 rounded-full bg-[#0B1B4D] px-8 py-4 font-mono text-xs font-medium uppercase tracking-[0.2em] text-white transition-all duration-300 hover:-translate-y-1 hover:bg-[#13296b]"
+              >
+                <span>Learn more</span>
+                <span>→</span>
+              </Link>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      <div
+        ref={communityRef}
+        className="relative h-[65vh] w-full overflow-hidden border-y border-black/10 bg-zinc-100"
+      >
+        <motion.div
+          style={{ y: communityY }}
+          className="relative h-full w-full scale-110"
+        >
+          <Image
+            src={COMMUNITY_BANNER_URL}
+            alt="New York City community and neighborhood life"
+            fill
+            sizes="100vw"
+            className="object-cover"
+          />
+        </motion.div>
+      </div>
+
+      {/* 7. Our Capabilities (Horizontal 4-Card Carousel) */}
+      <section className="bg-white px-6 py-24 md:px-12 md:py-32">
+        <div className="mx-auto max-w-7xl">
+          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <h2 className="font-sans text-4xl font-light tracking-tight text-[#111111] sm:text-6xl">
+              <WaveBlock>
+                <WaveWords text="Our" />
+                <WaveWords
+                  text="capabilities"
+                  className="font-serif italic text-[#0B1B4D]"
+                />
+              </WaveBlock>
+            </h2>
+            <Reveal>
+              <p className="max-w-sm text-sm leading-relaxed text-zinc-600 sm:text-base">
+                A full-service, hands-on approach to New York real estate.
+              </p>
+            </Reveal>
+          </div>
+
+          <div className="mt-14 flex gap-6 overflow-x-auto pb-4">
+            {CAPABILITY_CARDS.map((card, index) => (
+              <motion.div
+                key={card.title}
+                initial={{ opacity: 0, y: 28 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: false, amount: 0.15 }}
+                transition={{
+                  duration: 0.65,
+                  delay: index * 0.08,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                className="w-[270px] shrink-0 sm:w-[300px] lg:flex-1"
+              >
+                <Link
+                  href={card.href}
+                  className="group relative block aspect-[3/4] w-full overflow-hidden rounded-sm bg-zinc-100"
+                >
+                  <Image
+                    src={card.imageUrl}
+                    alt={card.title}
+                    fill
+                    sizes="(max-width: 768px) 270px, 25vw"
+                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-[#0B1B4D]/85 via-[#0B1B4D]/20 to-transparent"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-6 text-white">
+                    <h3 className="font-serif text-2xl font-light leading-snug text-white">
+                      {card.title}
+                    </h3>
+                    <span className="font-mono text-sm text-white transition-transform duration-300 group-hover:translate-x-1.5">
+                      →
+                    </span>
+                  </div>
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 8. Latest News */}
+      <section className="border-t border-black/10 bg-white px-6 py-24 md:px-12 md:py-32">
+        <div className="mx-auto max-w-7xl">
+          <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+            <h2 className="font-sans text-4xl font-light tracking-tight text-[#111111] sm:text-6xl">
+              <WaveBlock>
+                <WaveWords text="Latest" />
+                <WaveWords
+                  text="news"
+                  className="font-serif italic text-[#0B1B4D]"
+                />
+              </WaveBlock>
+            </h2>
+
+            <Link
+              href="/news"
+              className="group inline-flex w-fit items-center gap-2 rounded-full border border-[#0B1B4D]/30 px-7 py-3.5 font-mono text-xs font-medium uppercase tracking-[0.18em] text-[#0B1B4D] transition-colors hover:bg-[#0B1B4D] hover:text-white"
+            >
+              <span>View all news</span>
+              <span className="transition-transform duration-300 group-hover:translate-x-1">
+                →
+              </span>
+            </Link>
+          </div>
+
+          <div className="mt-14 border-t border-black/15">
+            {LATEST_NEWS.map((item, index) => (
+              <motion.div
+                key={item.headline}
+                initial={{ opacity: 0, y: 28 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: false, amount: 0.15 }}
+                transition={{
+                  duration: 0.65,
+                  delay: index * 0.08,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+              >
+                <Link
+                  href="/news"
+                  className="group grid items-center gap-8 border-b border-black/15 py-10 md:grid-cols-12"
+                >
+                  <div className="relative aspect-[16/10] w-full overflow-hidden rounded-sm bg-zinc-100 md:col-span-4">
+                    <Image
+                      src={item.imageUrl}
+                      alt={item.headline}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    />
+                  </div>
+
+                  <div className="md:col-span-8">
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0B1B4D]">
+                        {item.publication}
+                      </span>
+                      <span className="font-mono text-base text-[#0B1B4D] transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5">
+                        ↗
+                      </span>
+                    </div>
+
+                    <h3 className="mt-3 font-serif text-2xl font-normal leading-snug text-[#111111] transition-colors group-hover:text-[#0B1B4D] sm:text-3xl">
+                      {item.headline}
+                    </h3>
+                    <p className="mt-3 max-w-2xl text-sm leading-relaxed text-zinc-600">
+                      {item.excerpt}
+                    </p>
+                    <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.18em] text-zinc-400">
+                      {item.readTime}
+                    </p>
+                  </div>
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 9. Let's Talk Real Estate (Framed CTA) */}
+      <section className="relative overflow-hidden bg-[#EEF4FA] px-6 py-28 md:px-12 md:py-36">
+        <div className="pointer-events-none absolute inset-y-8 left-0 hidden w-44 overflow-hidden rounded-r-sm md:block lg:w-64">
+          <Image
+            src={TALK_LEFT_IMAGE}
+            alt="New York facade"
+            fill
+            sizes="256px"
+            className="object-cover"
+          />
+        </div>
+        <div className="pointer-events-none absolute inset-y-8 right-0 hidden w-44 overflow-hidden rounded-l-sm md:block lg:w-64">
+          <Image
+            src={TALK_RIGHT_IMAGE}
+            alt="New York architecture"
+            fill
+            sizes="256px"
+            className="object-cover"
+          />
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 28 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: false, amount: 0.15 }}
+          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          className="relative z-10 mx-auto max-w-2xl text-center"
+        >
+          <h2 className="font-sans text-4xl font-light leading-[1.08] tracking-tight text-[#111111] sm:text-6xl">
+            <WaveBlock>
+              <WaveWords text="Let's" />
+              <WaveWords
+                text="talk"
+                className="font-serif italic text-[#0B1B4D]"
+              />
+              <WaveWords text="Real Estate" />
+            </WaveBlock>
+          </h2>
+
+          <p className="mx-auto mt-6 max-w-lg text-sm leading-relaxed text-zinc-600 sm:text-base">
+            Whether you&apos;re looking for a new home, office space, or
+            strategic investment, our team is here to help.
+          </p>
+
+          <div className="mt-10">
+            <Link
+              href="/contact"
+              className="inline-flex items-center gap-3 rounded-full bg-[#0B1B4D] px-8 py-4 font-mono text-xs font-medium uppercase tracking-[0.2em] text-white transition-all duration-300 hover:-translate-y-1 hover:bg-[#13296b]"
+            >
+              <span>Contact us</span>
+              <span>→</span>
+            </Link>
+          </div>
+        </motion.div>
+      </section>
+
+      {/* Floating Bottom-Right Rent With Us Pill */}
+      <Link
+        href="/properties"
+        className="fixed bottom-6 right-6 z-40 rounded-full bg-[#0B1B4D] px-6 py-3 font-sans text-xs font-medium tracking-wide text-white shadow-lg transition-all duration-300 hover:-translate-y-1 hover:bg-[#13296b] hover:shadow-xl"
+      >
+        Rent with us
+      </Link>
+    </div>
+  );
+}
