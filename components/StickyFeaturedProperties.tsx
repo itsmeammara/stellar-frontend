@@ -8,7 +8,7 @@ import {
 } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { WaveBlock, WaveWords } from '@/components/WaveText';
 
 export interface StickyPropertyItem {
@@ -22,25 +22,43 @@ interface StickyFeaturedPropertiesProps {
   items: StickyPropertyItem[];
 }
 
-export function StickyFeaturedProperties({
-  items,
-}: StickyFeaturedPropertiesProps) {
-  const containerRef = useRef<HTMLElement | null>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
-
+function StickyScrollObserver({
+  containerRef,
+  itemCount,
+  onActiveChange,
+}: {
+  containerRef: RefObject<HTMLElement | null>;
+  itemCount: number;
+  onActiveChange: (index: number) => void;
+}) {
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ['start start', 'end end'],
   });
 
   useMotionValueEvent(scrollYProgress, 'change', (latest) => {
-    if (items.length <= 1) return;
+    if (itemCount <= 1) return;
     const nextIndex = Math.min(
-      items.length - 1,
-      Math.max(0, Math.floor(latest * items.length)),
+      itemCount - 1,
+      Math.max(0, Math.floor(latest * itemCount)),
     );
-    setActiveIndex(nextIndex);
+    onActiveChange(nextIndex);
   });
+
+  return null;
+}
+
+export function StickyFeaturedProperties({
+  items,
+}: StickyFeaturedPropertiesProps) {
+  const containerRef = useRef<HTMLElement | null>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setMounted(true), 0);
+    return () => clearTimeout(timer);
+  }, []);
 
   if (items.length === 0) {
     return null;
@@ -90,6 +108,13 @@ export function StickyFeaturedProperties({
       style={{ height: `${items.length * 100}vh` }}
       className="relative w-full"
     >
+      {mounted && (
+        <StickyScrollObserver
+          containerRef={containerRef}
+          itemCount={items.length}
+          onActiveChange={setActiveIndex}
+        />
+      )}
       <div className="sticky top-0 flex h-screen w-full items-center justify-center overflow-hidden bg-[#0B1B4D] px-6 md:px-12">
         {/* Full-bleed crossfading background */}
         <div className="absolute inset-0">

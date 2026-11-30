@@ -8,7 +8,7 @@ import {
 } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Reveal } from '@/components/Reveal';
 import { StickyFeaturedProperties } from '@/components/StickyFeaturedProperties';
 import { WaveBlock, WaveItem, WaveWords } from '@/components/WaveText';
@@ -73,6 +73,37 @@ const KEY_FIGURES_ROW_2 = [
   { value: '3M+', label: 'Sqft of Office & Retail' },
   { value: '$2B+', label: 'In acquisitions since 2011' },
   { value: '500+', label: 'Employees' },
+];
+
+const FALLBACK_FEATURED_ITEMS = [
+  {
+    title: 'One Soho Square',
+    subtitle: 'Commercial & Retail',
+    image:
+      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1600&q=85',
+    href: '/work/one-soho-square',
+  },
+  {
+    title: 'The Paris on the Upper West Side',
+    subtitle: 'Residential',
+    image:
+      'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1600&q=85',
+    href: '/work/the-paris-upper-west-side',
+  },
+  {
+    title: '220 Riverside Boulevard',
+    subtitle: 'Waterfront Residential',
+    image:
+      'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1600&q=85',
+    href: '/work/220-riverside-boulevard',
+  },
+  {
+    title: '156 William Street',
+    subtitle: 'Commercial',
+    image:
+      'https://images.unsplash.com/photo-1479839672679-a46483c0e7c8?auto=format&fit=crop&w=1600&q=85',
+    href: '/work/156-william-street',
+  },
 ];
 
 const CAPABILITY_CARDS = [
@@ -152,47 +183,77 @@ function InlinePhoto({ src, fallbackSrc, alt }: InlinePhotoProps) {
   );
 }
 
-export function HomeContent({ projects }: HomeContentProps) {
-  const [activeBoroughIndex, setActiveBoroughIndex] = useState(0);
-
-  const heroRef = useRef<HTMLElement | null>(null);
-  const { scrollYProgress: heroProgress } = useScroll({
-    target: heroRef,
-    offset: ['start start', 'end start'],
-  });
-  const heroImageY = useTransform(heroProgress, [0, 1], ['0%', '18%']);
-  const heroImageScale = useTransform(heroProgress, [0, 1], [1, 1.1]);
-  const heroContentY = useTransform(heroProgress, [0, 1], [0, -60]);
-  const heroContentOpacity = useTransform(heroProgress, [0, 1], [1, 0.2]);
-
-  const communityRef = useRef<HTMLDivElement | null>(null);
-  const { scrollYProgress: communityProgress } = useScroll({
-    target: communityRef,
+function CommunityParallaxInner({
+  containerRef,
+}: {
+  containerRef: RefObject<HTMLDivElement | null>;
+}) {
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
     offset: ['start end', 'end start'],
   });
-  const communityY = useTransform(communityProgress, [0, 1], ['-8%', '8%']);
+  const communityY = useTransform(scrollYProgress, [0, 1], ['-8%', '8%']);
+
+  return (
+    <motion.div
+      style={{ y: communityY }}
+      className="relative h-full w-full scale-110"
+    >
+      <Image
+        src={COMMUNITY_BANNER_URL}
+        alt="New York City community and neighborhood life"
+        fill
+        sizes="100vw"
+        className="object-cover"
+      />
+    </motion.div>
+  );
+}
+
+export function HomeContent({ projects }: HomeContentProps) {
+  const [activeBoroughIndex, setActiveBoroughIndex] = useState(0);
+  const [mounted, setMounted] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setMounted(true), 0);
+    if (videoRef.current) {
+      videoRef.current.defaultMuted = true;
+      videoRef.current.muted = true;
+    }
+    return () => clearTimeout(timer);
+  }, []);
+
+  const { scrollY } = useScroll();
+  const heroImageY = useTransform(scrollY, [0, 750], ['0%', '18%']);
+  const heroImageScale = useTransform(scrollY, [0, 750], [1, 1.1]);
+  const heroContentY = useTransform(scrollY, [0, 750], [0, -60]);
+  const heroContentOpacity = useTransform(scrollY, [0, 750], [1, 0.2]);
+
+  const communityRef = useRef<HTMLDivElement | null>(null);
 
   const activeBorough = BOROUGHS[activeBoroughIndex];
-  const featuredItems = projects.slice(0, 4).map((project) => ({
-    title: project.titleEn,
-    subtitle: project.category,
-    image: project.imageUrl,
-    href: `/work/${project.slug}`,
-  }));
+  const featuredItems =
+    projects.length > 0
+      ? projects.slice(0, 4).map((project) => ({
+          title: project.titleEn,
+          subtitle: project.category,
+          image: project.imageUrl,
+          href: `/work/${project.slug}`,
+        }))
+      : FALLBACK_FEATURED_ITEMS;
 
   return (
     <div className="overflow-x-clip bg-white text-[#111111]">
       {/* 1. Hero Section */}
-      <section
-        ref={heroRef}
-        className="relative -mt-16 flex min-h-screen flex-col justify-between overflow-hidden px-6 pb-12 pt-32 text-white md:px-12 md:pb-16"
-      >
+      <section className="relative -mt-16 flex min-h-screen flex-col justify-between overflow-hidden px-6 pb-12 pt-32 text-white md:px-12 md:pb-16">
         <div className="absolute inset-0 overflow-hidden bg-[#0B1B4D]">
           <motion.div
             style={{ y: heroImageY, scale: heroImageScale }}
             className="relative h-full w-full"
           >
             <video
+              ref={videoRef}
               src="/videos/hero.mp4"
               autoPlay
               loop
@@ -348,7 +409,7 @@ export function HomeContent({ projects }: HomeContentProps) {
             <WaveWords text="historic" className="font-serif italic" />
             <WaveWords text="blocks" />
             <InlinePhoto
-              src="/images/inline-1.jpg"
+              src="https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=600&q=80"
               fallbackSrc="https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=600&q=80"
               alt="Historic New York residential block"
             />
@@ -357,13 +418,13 @@ export function HomeContent({ projects }: HomeContentProps) {
             <WaveWords text="developments, we create the" />
             <WaveWords text="spaces" className="font-serif italic" />
             <InlinePhoto
-              src="/images/inline-2.jpg"
+              src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=600&q=80"
               fallbackSrc="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=600&q=80"
               alt="Modern New York architecture"
             />
             <WaveWords text="where New Yorkers live, work" />
             <InlinePhoto
-              src="/images/inline-3.jpg"
+              src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=600&q=80"
               fallbackSrc="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=600&q=80"
               alt="New York neighborhood waterfront"
             />
@@ -605,18 +666,19 @@ export function HomeContent({ projects }: HomeContentProps) {
         ref={communityRef}
         className="relative h-[65vh] w-full overflow-hidden border-y border-black/10 bg-zinc-100"
       >
-        <motion.div
-          style={{ y: communityY }}
-          className="relative h-full w-full scale-110"
-        >
-          <Image
-            src={COMMUNITY_BANNER_URL}
-            alt="New York City community and neighborhood life"
-            fill
-            sizes="100vw"
-            className="object-cover"
-          />
-        </motion.div>
+        {mounted ? (
+          <CommunityParallaxInner containerRef={communityRef} />
+        ) : (
+          <div className="relative h-full w-full scale-110">
+            <Image
+              src={COMMUNITY_BANNER_URL}
+              alt="New York City community and neighborhood life"
+              fill
+              sizes="100vw"
+              className="object-cover"
+            />
+          </div>
+        )}
       </div>
 
       {/* 7. Our Capabilities (Horizontal 4-Card Carousel) */}

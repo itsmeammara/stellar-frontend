@@ -437,12 +437,14 @@ export default function PropertiesPage() {
         ref={searchSectionRef}
         className="relative min-h-[85vh] w-full bg-[#0B1B4D]"
       >
-        <ScrollZoom3DImage
-          src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1900&q=85"
-          alt="Couple relaxing together on a warm living room sofa"
-          priority
-          className="absolute inset-0 h-full w-full"
-        />
+        <div className="absolute inset-0">
+          <ScrollZoom3DImage
+            src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1900&q=85"
+            alt="Couple relaxing together on a warm living room sofa"
+            priority
+            className="h-full w-full"
+          />
+        </div>
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#061133]/85 via-[#0B1B4D]/45 to-[#0B1B4D]/25"

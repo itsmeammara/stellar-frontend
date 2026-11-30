@@ -160,12 +160,14 @@ function ResidentPortalContent() {
     <main className="overflow-x-clip bg-[#0B1B4D] text-[#0B1B4D]">
       {/* Full-Bleed Hero Layout */}
       <section className="relative flex min-h-[92vh] w-full flex-col items-center justify-center overflow-hidden px-6 pb-20 pt-32 md:px-14">
-        <ScrollZoom3DImage
-          src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1900&q=85"
-          alt="Warm cozy apartment interior"
-          priority
-          className="absolute inset-0 h-full w-full"
-        />
+        <div className="absolute inset-0">
+          <ScrollZoom3DImage
+            src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1900&q=85"
+            alt="Warm cozy apartment interior"
+            priority
+            className="h-full w-full"
+          />
+        </div>
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#061133]/70 via-[#0B1B4D]/65 to-[#061133]/85"

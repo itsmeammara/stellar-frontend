@@ -158,20 +158,18 @@ export default function AffordableHousingPage() {
     <main className="bg-white text-[#0B1B4D]">
       {/* 1. Full-Bleed NYC Community Hero */}
       <section className="relative min-h-[85vh] w-full overflow-hidden bg-[#0B1B4D]">
-        <div className="absolute inset-0 z-0 h-full w-full">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/affordable-housing-hero.jpg"
-            alt="Affordable Housing NYC"
-            className="h-full w-full object-cover object-center"
-          />
-        </div>
+        <ScrollZoom3DImage
+          src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1600&q=80"
+          alt="Warm New York City brownstone neighborhood street"
+          priority
+          className="absolute inset-0 h-full w-full"
+        />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-black/75 via-black/35 to-black/25"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#061133]/90 via-[#0B1B4D]/45 to-[#0B1B4D]/25"
         />
 
-        <div className="relative z-20 mx-auto flex min-h-[85vh] max-w-[1440px] flex-col justify-end px-6 pb-16 pt-32 md:px-14 md:pb-24">
+        <div className="relative z-10 mx-auto flex min-h-[85vh] max-w-[1440px] flex-col justify-end px-6 pb-16 pt-32 md:px-14 md:pb-24">
           <div className="grid grid-cols-1 items-end gap-8 md:grid-cols-12">
             <div className="md:col-span-7">
               <h1 className="text-5xl font-medium leading-[0.98] tracking-tight text-white sm:text-6xl md:text-8xl">
@@ -195,30 +193,16 @@ export default function AffordableHousingPage() {
       {/* 2. OUR APPROACH Centered Statement */}
       <section className="bg-white px-6 py-24 md:px-14 md:py-36">
         <div className="mx-auto max-w-5xl text-center">
-          <motion.p
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.15 }}
-            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-            className="mb-8 font-mono text-xs uppercase tracking-[0.28em] text-[#0B1B4D]"
-          >
-            OUR APPROACH
-          </motion.p>
-          <h2 className="font-sans text-3xl font-light leading-[1.22] tracking-tight text-[#111111] sm:text-5xl md:text-6xl">
-            <WaveBlock>
-              <WaveWords text="Four" />
-              <WaveWords
-                text="decades"
-                className="font-serif italic text-[#0B1B4D]"
-              />
-              <WaveWords text="of commitment to New York's" />
-              <WaveWords
-                text="affordable"
-                className="font-serif italic text-[#0B1B4D]"
-              />
-              <WaveWords text="future" />
-            </WaveBlock>
-          </h2>
+          <Reveal>
+            <p className="mb-6 text-xs font-semibold uppercase tracking-[0.22em] text-[#0B1B4D]/65">
+              OUR APPROACH
+            </p>
+          </Reveal>
+          <WaveBlock>
+            <h2 className="text-3xl font-medium leading-[1.15] tracking-tight text-[#0B1B4D] sm:text-4xl md:text-6xl">
+              Four decades of commitment to New York&apos;s affordable future
+            </h2>
+          </WaveBlock>
         </div>
       </section>
 

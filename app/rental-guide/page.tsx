@@ -243,12 +243,14 @@ export default function RentalGuidePage() {
     <main className="overflow-x-clip bg-white text-[#0B1B4D]">
       {/* 1. Full-Bleed Warm Lifestyle Hero */}
       <section className="relative min-h-[85vh] w-full overflow-hidden bg-[#0B1B4D]">
-        <ScrollZoom3DImage
-          src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1900&q=85"
-          alt="Resident relaxing in a cozy apartment interior with a tablet"
-          priority
-          className="absolute inset-0 h-full w-full"
-        />
+        <div className="absolute inset-0">
+          <ScrollZoom3DImage
+            src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1900&q=85"
+            alt="Resident relaxing in a cozy apartment interior with a tablet"
+            priority
+            className="h-full w-full"
+          />
+        </div>
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#061133]/88 via-[#0B1B4D]/45 to-[#0B1B4D]/25"

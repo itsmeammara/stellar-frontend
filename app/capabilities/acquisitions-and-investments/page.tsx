@@ -4,7 +4,6 @@ import { motion, useScroll, useTransform } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRef } from 'react';
-import { AnimatedCounter } from '@/components/AnimatedCounter';
 import { Reveal } from '@/components/Reveal';
 import { WaveBlock, WaveWords } from '@/components/WaveText';
 
@@ -358,7 +357,7 @@ export default function AcquisitionsAndInvestmentsPage() {
 
             <div className="mt-12">
               <p className="font-serif text-6xl font-light text-white sm:text-7xl">
-                <AnimatedCounter value={2} prefix="$" suffix="B" />
+                $2B
               </p>
               <p className="mt-3 font-mono text-xs uppercase tracking-[0.22em] text-white/75">
                 In acquisitions since 2011
@@ -394,7 +393,7 @@ export default function AcquisitionsAndInvestmentsPage() {
 
             <div className="mt-12">
               <p className="font-serif text-6xl font-light text-[#0B1B4D] sm:text-7xl">
-                <AnimatedCounter value={10} prefix="$" suffix="B" />
+                $10B
               </p>
               <p className="mt-3 font-mono text-xs uppercase tracking-[0.22em] text-zinc-500">
                 In debt financing
