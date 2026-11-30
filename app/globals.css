@@ -4,6 +4,9 @@
   --background: #ffffff;
   --foreground: #111111;
   --accent: #0022ff;
+  --font-jakarta: "Plus Jakarta Sans";
+  --font-cormorant: "Cormorant Garamond";
+  --font-geist-mono: "Geist Mono";
 }
 
 @theme inline {

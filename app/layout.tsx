@@ -1,9 +1,4 @@
 import type { Metadata } from 'next';
-import {
-  Cormorant_Garamond,
-  Geist_Mono,
-  Plus_Jakarta_Sans,
-} from 'next/font/google';
 import { Suspense } from 'react';
 import { CustomCursor } from '@/components/CustomCursor';
 import { Footer } from '@/components/Footer';
@@ -14,24 +9,6 @@ import { SmoothScroll } from '@/components/SmoothScroll';
 import { AppProvider } from '@/context/AppContext';
 import './globals.css';
 
-const jakarta = Plus_Jakarta_Sans({
-  variable: '--font-jakarta',
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600'],
-});
-
-const cormorant = Cormorant_Garamond({
-  variable: '--font-cormorant',
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600'],
-  style: ['normal', 'italic'],
-});
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
-});
-
 export const metadata: Metadata = {
   title: 'Stellar Management — New York Real Estate',
   description:
@@ -40,10 +17,19 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html
-      lang="en"
-      className={`${jakarta.variable} ${cormorant.variable} ${geistMono.variable} antialiased`}
-    >
+    <html lang="en" className="antialiased">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500;1,600&family=Geist+Mono:wght@100..900&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap"
+        />
+      </head>
       <body className="flex min-h-screen flex-col overflow-x-clip bg-[#ffffff] text-[#111111]">
         <AppProvider>
           <SmoothScroll>
