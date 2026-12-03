@@ -18,6 +18,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { AnimatedCounter } from '@/components/AnimatedCounter';
 import { Reveal } from '@/components/Reveal';
 import { StickyFeaturedProperties } from '@/components/StickyFeaturedProperties';
 import { WaveBlock, WaveWords } from '@/components/WaveText';
@@ -96,15 +97,15 @@ const BOROUGHS = [
 ];
 
 const KEY_FIGURES_ROW_1 = [
-  { value: '40+', label: 'Years in business' },
-  { value: '12,000+', label: 'Apartments' },
-  { value: '100+', label: 'Properties' },
+  { numValue: 40, prefix: '', suffix: '+', label: 'Years in business' },
+  { numValue: 12000, prefix: '', suffix: '+', label: 'Apartments' },
+  { numValue: 100, prefix: '', suffix: '+', label: 'Properties' },
 ];
 
 const KEY_FIGURES_ROW_2 = [
-  { value: '3M+', label: 'Sqft of Office & Retail' },
-  { value: '$2B+', label: 'In acquisitions since 2011' },
-  { value: '500+', label: 'Employees' },
+  { numValue: 3, prefix: '', suffix: 'M+', label: 'Sqft of Office & Retail' },
+  { numValue: 2, prefix: '$', suffix: 'B+', label: 'In acquisitions since 2011' },
+  { numValue: 500, prefix: '', suffix: '+', label: 'Employees' },
 ];
 
 const FALLBACK_FEATURED_ITEMS = [
@@ -323,6 +324,34 @@ export function HomeContent({ projects }: HomeContentProps) {
   const whatWeDoRef = useRef<HTMLElement>(null);
   const backyardRef = useRef<HTMLElement>(null);
   const isBackyardInView = useInView(backyardRef, { once: true, amount: 0.15 });
+  const keyFiguresRef = useRef<HTMLElement>(null);
+  const keyFiguresGridRef = useRef<HTMLDivElement>(null);
+  const isGridInView = useInView(keyFiguresGridRef, { once: true, amount: 0.2 });
+
+  const { scrollYProgress: keyFiguresRawProgress } = useScroll({
+    target: keyFiguresRef,
+    offset: ['start 75%', 'start 20%'],
+  });
+  const keyFiguresProgress = useSpring(keyFiguresRawProgress, {
+    stiffness: 120,
+    damping: 26,
+    restDelta: 0.001,
+  });
+  const keyFiguresBg = useTransform(
+    keyFiguresProgress,
+    [0, 1],
+    ['#FFFFFF', '#0B1B4D'],
+  );
+  const keyFiguresTextColor = useTransform(
+    keyFiguresProgress,
+    [0, 1],
+    ['#0B1B4D', '#FFFFFF'],
+  );
+  const keyFiguresSubtitleColor = useTransform(
+    keyFiguresProgress,
+    [0, 1],
+    ['#4B5563', 'rgba(255, 255, 255, 0.75)'],
+  );
 
   const { scrollYProgress: whatWeDoRawProgress } = useScroll({
     target: whatWeDoRef,
@@ -831,53 +860,73 @@ export function HomeContent({ projects }: HomeContentProps) {
       </section>
 
       {/* 4. KEY FIGURES (Deep Navy #0B1B4D Band) */}
-      <section className="w-full bg-[#0B1B4D] px-6 py-24 text-white md:px-12 md:py-36">
+      <motion.section
+        ref={keyFiguresRef}
+        style={{ backgroundColor: keyFiguresBg }}
+        className="w-full px-6 py-24 md:px-12 md:py-36"
+      >
         <div className="mx-auto max-w-7xl">
           <div className="text-center">
-            <Reveal>
-              <p className="mb-6 font-mono text-xs uppercase tracking-[0.28em] text-white/75">
-                KEY FIGURES
-              </p>
-            </Reveal>
+            <motion.p
+              style={{ color: keyFiguresSubtitleColor }}
+              className="mb-6 font-mono text-xs uppercase tracking-[0.28em]"
+            >
+              KEY FIGURES
+            </motion.p>
 
-            <h2 className="mx-auto max-w-4xl font-serif text-4xl font-light leading-[1.1] tracking-tight text-white sm:text-6xl">
-              <WaveBlock delay={0.05}>
-                <WaveWords text="Where numbers reflect" />
-                <WaveWords
-                  text="people, places, and purpose"
-                  className="italic text-white/90"
-                />
-              </WaveBlock>
-            </h2>
+            <motion.h2
+              style={{ color: keyFiguresTextColor }}
+              className="mx-auto max-w-4xl font-serif text-4xl font-light leading-[1.1] tracking-tight sm:text-6xl"
+            >
+              Where numbers reflect{' '}
+              <span className="italic opacity-90">
+                people, places, and purpose
+              </span>
+            </motion.h2>
           </div>
 
           <motion.div
-            initial={{ opacity: 0, y: 32 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 'some' }}
-            transition={{ duration: 0.7, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+            ref={keyFiguresGridRef}
+            initial={{ opacity: 0 }}
+            animate={isGridInView ? { opacity: 1 } : { opacity: 0 }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
             className="mt-20 border-y border-white/20"
           >
             <div className="grid divide-y divide-white/20 border-b border-white/20 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
               {KEY_FIGURES_ROW_1.map((figure, index) => (
                 <motion.div
                   key={figure.label}
-                  initial={{ opacity: 0, y: 32 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 'some' }}
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={
+                    isGridInView
+                      ? { opacity: 1, y: 0 }
+                      : { opacity: 0, y: 24 }
+                  }
                   transition={{
-                    duration: 0.7,
+                    duration: 0.65,
                     delay: index * 0.08,
-                    ease: [0.16, 1, 0.3, 1],
+                    ease: [0.22, 1, 0.36, 1],
                   }}
                   className="px-6 py-10 text-center sm:px-8 sm:py-12"
                 >
-                  <p className="font-serif text-5xl font-light tracking-tight text-white sm:text-6xl">
-                    {figure.value}
-                  </p>
-                  <p className="mt-3 font-mono text-xs uppercase tracking-[0.2em] text-white/75">
+                  <motion.p
+                    style={{ color: keyFiguresTextColor }}
+                    className="font-serif text-5xl font-light tracking-tight sm:text-6xl"
+                  >
+                    <AnimatedCounter
+                      value={figure.numValue}
+                      prefix={figure.prefix}
+                      suffix={figure.suffix}
+                      duration={1.4}
+                      trigger={isGridInView}
+                    />
+                  </motion.p>
+                  <motion.p
+                    style={{ color: keyFiguresSubtitleColor }}
+                    className="mt-3 font-mono text-xs uppercase tracking-[0.2em]"
+                  >
                     {figure.label}
-                  </p>
+                  </motion.p>
                 </motion.div>
               ))}
             </div>
@@ -886,28 +935,43 @@ export function HomeContent({ projects }: HomeContentProps) {
               {KEY_FIGURES_ROW_2.map((figure, index) => (
                 <motion.div
                   key={figure.label}
-                  initial={{ opacity: 0, y: 32 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 'some' }}
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={
+                    isGridInView
+                      ? { opacity: 1, y: 0 }
+                      : { opacity: 0, y: 24 }
+                  }
                   transition={{
-                    duration: 0.7,
-                    delay: 0.12 + index * 0.08,
-                    ease: [0.16, 1, 0.3, 1],
+                    duration: 0.65,
+                    delay: (3 + index) * 0.08,
+                    ease: [0.22, 1, 0.36, 1],
                   }}
                   className="px-6 py-10 text-center sm:px-8 sm:py-12"
                 >
-                  <p className="font-serif text-5xl font-light tracking-tight text-white sm:text-6xl">
-                    {figure.value}
-                  </p>
-                  <p className="mt-3 font-mono text-xs uppercase tracking-[0.2em] text-white/75">
+                  <motion.p
+                    style={{ color: keyFiguresTextColor }}
+                    className="font-serif text-5xl font-light tracking-tight sm:text-6xl"
+                  >
+                    <AnimatedCounter
+                      value={figure.numValue}
+                      prefix={figure.prefix}
+                      suffix={figure.suffix}
+                      duration={1.4}
+                      trigger={isGridInView}
+                    />
+                  </motion.p>
+                  <motion.p
+                    style={{ color: keyFiguresSubtitleColor }}
+                    className="mt-3 font-mono text-xs uppercase tracking-[0.2em]"
+                  >
                     {figure.label}
-                  </p>
+                  </motion.p>
                 </motion.div>
               ))}
             </div>
           </motion.div>
         </div>
-      </section>
+      </motion.section>
 
       {/* 5. Featured Properties Sticky Scroll-Driven Slider */}
       <StickyFeaturedProperties items={featuredItems} />
