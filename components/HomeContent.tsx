@@ -4,14 +4,22 @@ import {
   AnimatePresence,
   motion,
   useScroll,
+  useSpring,
   useTransform,
+  type MotionValue,
 } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { Reveal } from '@/components/Reveal';
 import { StickyFeaturedProperties } from '@/components/StickyFeaturedProperties';
-import { WaveBlock, WaveItem, WaveWords } from '@/components/WaveText';
+import { WaveBlock, WaveWords } from '@/components/WaveText';
 import type { Project } from '@/types/project';
 
 interface HomeContentProps {
@@ -183,26 +191,96 @@ interface InlinePhotoProps {
   src: string;
   fallbackSrc: string;
   alt: string;
+  progress: MotionValue<number>;
+  range: [number, number];
 }
 
-function InlinePhoto({ src, fallbackSrc, alt }: InlinePhotoProps) {
+function InlinePhoto({
+  src,
+  fallbackSrc,
+  alt,
+  progress,
+  range,
+}: InlinePhotoProps) {
   const [imgSrc, setImgSrc] = useState(src);
+  const clipPath = useTransform(
+    progress,
+    range,
+    ['inset(100% 0 0 0)', 'inset(0% 0 0 0)'],
+  );
+  const scale = useTransform(progress, range, [1.18, 1]);
 
   return (
-    <WaveItem className="relative mx-2 h-[0.82em] w-[1.75em] overflow-hidden rounded-sm bg-zinc-200 align-middle sm:mx-3">
-      <Image
-        src={imgSrc}
-        alt={alt}
-        fill
-        sizes="(max-width: 768px) 96px, 160px"
-        onError={() => {
-          if (imgSrc !== fallbackSrc) {
-            setImgSrc(fallbackSrc);
-          }
-        }}
-        className="object-cover"
-      />
-    </WaveItem>
+    <motion.span
+      style={{ clipPath }}
+      className="relative mx-2 inline-block h-[0.82em] w-[1.75em] overflow-hidden rounded-sm bg-zinc-200 align-middle sm:mx-3"
+    >
+      <motion.span style={{ scale }} className="relative block h-full w-full">
+        <Image
+          src={imgSrc}
+          alt={alt}
+          fill
+          sizes="(max-width: 768px) 96px, 160px"
+          onError={() => {
+            if (imgSrc !== fallbackSrc) {
+              setImgSrc(fallbackSrc);
+            }
+          }}
+          className="object-cover"
+        />
+      </motion.span>
+    </motion.span>
+  );
+}
+
+function ScrubMaskedText({
+  children,
+  progress,
+  range,
+  className = '',
+}: {
+  children: ReactNode;
+  progress: MotionValue<number>;
+  range: [number, number];
+  className?: string;
+}) {
+  const y = useTransform(progress, range, ['100%', '0%']);
+  const opacity = useTransform(progress, range, [0, 1]);
+
+  return (
+    <span className={`inline-block overflow-hidden align-bottom ${className}`}>
+      <motion.span style={{ y, opacity }} className="inline-block">
+        {children}
+      </motion.span>
+    </span>
+  );
+}
+
+function ScrubItalicWipe({
+  children,
+  progress,
+  range,
+  className = '',
+}: {
+  children: ReactNode;
+  progress: MotionValue<number>;
+  range: [number, number];
+  className?: string;
+}) {
+  const clipPath = useTransform(
+    progress,
+    range,
+    ['inset(0 100% 0 0)', 'inset(0 0% 0 0)'],
+  );
+  const opacity = useTransform(progress, range, [0.2, 1]);
+
+  return (
+    <motion.span
+      style={{ clipPath, opacity }}
+      className={`inline-block font-serif italic ${className}`}
+    >
+      {children}
+    </motion.span>
   );
 }
 
@@ -241,6 +319,19 @@ export function HomeContent({ projects }: HomeContentProps) {
   const [mounted, setMounted] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const heroRef = useRef<HTMLElement | null>(null);
+  const whatWeDoRef = useRef<HTMLElement>(null);
+
+  const { scrollYProgress: whatWeDoRawProgress } = useScroll({
+    target: whatWeDoRef,
+    offset: ['start 90%', 'center 45%'],
+  });
+  const whatWeDoProgress = useSpring(whatWeDoRawProgress, {
+    stiffness: 120,
+    damping: 26,
+    restDelta: 0.001,
+  });
+  const eyebrowY = useTransform(whatWeDoProgress, [0, 0.25], ['100%', '0%']);
+  const eyebrowOpacity = useTransform(whatWeDoProgress, [0, 0.25], [0, 1]);
 
   useEffect(() => {
     const timer = setTimeout(() => setMounted(true), 0);
@@ -483,43 +574,88 @@ export function HomeContent({ projects }: HomeContentProps) {
       </section>
 
       {/* 2. WHAT WE DO (Inline-Image Headline) */}
-      <section className="mx-auto max-w-6xl bg-white px-6 py-28 text-center md:px-12 md:py-36">
-        <Reveal>
-          <p className="mb-8 font-mono text-xs uppercase tracking-[0.28em] text-[#0B1B4D]">
+      <section
+        ref={whatWeDoRef}
+        className="mx-auto max-w-6xl bg-white px-6 py-28 text-center md:px-12 md:py-36"
+      >
+        <div className="mb-8 overflow-hidden">
+          <motion.p
+            style={{ y: eyebrowY, opacity: eyebrowOpacity }}
+            className="font-mono text-xs uppercase tracking-[0.28em] text-[#0B1B4D]"
+          >
             WHAT WE DO
-          </p>
-        </Reveal>
+          </motion.p>
+        </div>
 
         <h2 className="font-sans text-3xl font-light leading-[1.35] tracking-tight text-[#111111] sm:text-5xl md:text-6xl">
-          <WaveBlock>
-            <WaveWords text="From" />
-            <WaveWords text="historic" className="font-serif italic" />
-            <WaveWords text="blocks" />
+          <span className="block">
+            <ScrubMaskedText progress={whatWeDoProgress} range={[0.1, 0.4]}>
+              From&nbsp;
+            </ScrubMaskedText>
+            <ScrubItalicWipe progress={whatWeDoProgress} range={[0.16, 0.44]}>
+              historic
+            </ScrubItalicWipe>
+            <ScrubMaskedText progress={whatWeDoProgress} range={[0.1, 0.4]}>
+              &nbsp;blocks
+            </ScrubMaskedText>
             <InlinePhoto
               src="https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=600&q=80"
               fallbackSrc="https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=600&q=80"
               alt="Historic New York residential block"
+              progress={whatWeDoProgress}
+              range={[0.15, 0.45]}
             />
-            <WaveWords text="to" />
-            <WaveWords text="new" className="font-serif italic" />
-            <WaveWords text="developments, we create the" />
-            <WaveWords text="spaces" className="font-serif italic" />
+          </span>
+          <span className="block">
+            <ScrubMaskedText progress={whatWeDoProgress} range={[0.25, 0.55]}>
+              to&nbsp;
+            </ScrubMaskedText>
+            <ScrubItalicWipe progress={whatWeDoProgress} range={[0.31, 0.59]}>
+              new
+            </ScrubItalicWipe>
+            <ScrubMaskedText progress={whatWeDoProgress} range={[0.25, 0.55]}>
+              &nbsp;developments,
+            </ScrubMaskedText>
+          </span>
+          <span className="block">
+            <ScrubMaskedText progress={whatWeDoProgress} range={[0.4, 0.7]}>
+              we create the&nbsp;
+            </ScrubMaskedText>
+            <ScrubItalicWipe progress={whatWeDoProgress} range={[0.46, 0.74]}>
+              spaces
+            </ScrubItalicWipe>
             <InlinePhoto
               src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=600&q=80"
               fallbackSrc="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=600&q=80"
               alt="Modern New York architecture"
+              progress={whatWeDoProgress}
+              range={[0.45, 0.75]}
             />
-            <WaveWords text="where New Yorkers live, work" />
+          </span>
+          <span className="block">
+            <ScrubMaskedText progress={whatWeDoProgress} range={[0.55, 0.85]}>
+              where New Yorkers live, work
+            </ScrubMaskedText>
             <InlinePhoto
               src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=600&q=80"
               fallbackSrc="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=600&q=80"
               alt="New York neighborhood waterfront"
+              progress={whatWeDoProgress}
+              range={[0.6, 0.9]}
             />
-            <WaveWords
-              text="& thrive"
-              className="font-serif italic text-[#0B1B4D]"
-            />
-          </WaveBlock>
+          </span>
+          <span className="block text-[#0B1B4D]">
+            <ScrubMaskedText progress={whatWeDoProgress} range={[0.7, 0.95]}>
+              <span className="font-serif italic">&amp;&nbsp;</span>
+            </ScrubMaskedText>
+            <ScrubItalicWipe
+              progress={whatWeDoProgress}
+              range={[0.76, 0.98]}
+              className="text-[#0B1B4D]"
+            >
+              thrive
+            </ScrubItalicWipe>
+          </span>
         </h2>
       </section>
 
