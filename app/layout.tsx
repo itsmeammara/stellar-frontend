@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { CustomCursor } from '@/components/CustomCursor';
 import { Footer } from '@/components/Footer';
 import { Navbar } from '@/components/Navbar';
 import { PageTransition } from '@/components/PageTransition';
@@ -34,7 +33,6 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <AppProvider>
           <SmoothScroll>
             <div className="film-grain" aria-hidden="true" />
-            <CustomCursor />
             <Preloader />
             <Suspense fallback={null}>
               <Navbar />

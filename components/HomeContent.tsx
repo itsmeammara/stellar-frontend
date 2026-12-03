@@ -4,7 +4,6 @@ import {
   AnimatePresence,
   motion,
   useInView,
-  useMotionValue,
   useScroll,
   useSpring,
   useTransform,
@@ -359,14 +358,7 @@ export function HomeContent({ projects }: HomeContentProps) {
   });
   const [capDragWidth, setCapDragWidth] = useState(0);
   const [isDraggingCap, setIsDraggingCap] = useState(false);
-  const [capCursorActive, setCapCursorActive] = useState(false);
-  const [capMouseDown, setCapMouseDown] = useState(false);
   const capHasDraggedRef = useRef(false);
-
-  const capCursorX = useMotionValue(-100);
-  const capCursorY = useMotionValue(-100);
-  const capSpringX = useSpring(capCursorX, { stiffness: 400, damping: 32 });
-  const capSpringY = useSpring(capCursorY, { stiffness: 400, damping: 32 });
 
   const talkRef = useRef<HTMLElement>(null);
   const { scrollYProgress: talkRawProgress } = useScroll({
@@ -1185,39 +1177,8 @@ export function HomeContent({ projects }: HomeContentProps) {
 
           <div
             ref={capabilitiesViewportRef}
-            onMouseEnter={(e) => {
-              capCursorX.set(e.clientX);
-              capCursorY.set(e.clientY);
-              setCapCursorActive(true);
-            }}
-            onMouseMove={(e) => {
-              capCursorX.set(e.clientX);
-              capCursorY.set(e.clientY);
-              if (!capCursorActive) setCapCursorActive(true);
-            }}
-            onMouseDown={() => setCapMouseDown(true)}
-            onMouseUp={() => setCapMouseDown(false)}
-            onMouseLeave={() => {
-              setCapCursorActive(false);
-              setCapMouseDown(false);
-            }}
             className="relative mt-14 cursor-grab overflow-hidden pb-4 select-none active:cursor-grabbing"
           >
-            {/* Custom 'Drag' cursor pill (desktop only) */}
-            <motion.div
-              aria-hidden="true"
-              style={{ x: capSpringX, y: capSpringY }}
-              initial={false}
-              animate={{
-                scale: capCursorActive ? (capMouseDown ? 0.88 : 1) : 0,
-                opacity: capCursorActive ? 1 : 0,
-              }}
-              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="pointer-events-none fixed left-0 top-0 z-50 hidden -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#0B1B4D] px-5 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-white shadow-xl md:flex"
-            >
-              Drag
-            </motion.div>
-
             <motion.div
               ref={capabilitiesTrackRef}
               drag="x"

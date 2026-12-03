@@ -3,7 +3,6 @@
 import {
   AnimatePresence,
   motion,
-  useMotionValue,
   useMotionValueEvent,
   useScroll,
   useSpring,
@@ -30,12 +29,6 @@ export function StickyFeaturedProperties({
 }: StickyFeaturedPropertiesProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [cursorActive, setCursorActive] = useState(false);
-
-  const cursorX = useMotionValue(-100);
-  const cursorY = useMotionValue(-100);
-  const springX = useSpring(cursorX, { stiffness: 400, damping: 32 });
-  const springY = useSpring(cursorY, { stiffness: 400, damping: 32 });
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -69,14 +62,6 @@ export function StickyFeaturedProperties({
 
   const safeIndex = Math.min(activeIndex, items.length - 1);
   const activeItem = items[safeIndex];
-
-  const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
-    cursorX.set(event.clientX);
-    cursorY.set(event.clientY);
-    if (!cursorActive) {
-      setCursorActive(true);
-    }
-  };
 
   const scrollToSlide = (targetIndex: number) => {
     const el = containerRef.current;
@@ -123,27 +108,7 @@ export function StickyFeaturedProperties({
         style={{ height: `${items.length * 100}vh` }}
         className="relative w-full"
       >
-        <div
-          onMouseEnter={handleMouseMove}
-          onMouseMove={handleMouseMove}
-          onMouseLeave={() => setCursorActive(false)}
-          className="sticky top-0 flex h-screen w-full items-center justify-center overflow-hidden bg-[#0B1B4D] px-6 md:px-12"
-        >
-          {/* Custom 'Explore more' cursor pill (desktop only) */}
-          <motion.div
-            aria-hidden="true"
-            style={{ x: springX, y: springY }}
-            initial={false}
-            animate={{
-              scale: cursorActive ? 1 : 0,
-              opacity: cursorActive ? 1 : 0,
-            }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className="pointer-events-none fixed left-0 top-0 z-50 hidden -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white px-5 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[#0B1B4D] shadow-xl md:flex"
-          >
-            Explore more
-          </motion.div>
-
+        <div className="sticky top-0 flex h-screen w-full items-center justify-center overflow-hidden bg-[#0B1B4D] px-6 md:px-12">
           {/* Full-bleed crossfading background */}
           <div className="absolute inset-0">
             <AnimatePresence initial={false}>
@@ -228,11 +193,7 @@ export function StickyFeaturedProperties({
               </AnimatePresence>
             </div>
 
-            <div
-              onMouseEnter={() => setCursorActive(false)}
-              onMouseLeave={() => setCursorActive(true)}
-              className="mt-6 flex items-center justify-between border-t border-black/10 pt-5"
-            >
+            <div className="mt-6 flex items-center justify-between border-t border-black/10 pt-5">
               <button
                 type="button"
                 onClick={handlePrev}
