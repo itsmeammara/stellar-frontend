@@ -4,7 +4,6 @@ import { motion, useMotionValue, useSpring } from 'framer-motion';
 import { useEffect, useState } from 'react';
 
 export function CustomCursor() {
-  const [enabled, setEnabled] = useState(false);
   const [visible, setVisible] = useState(false);
   const [hovering, setHovering] = useState(false);
   const [label, setLabel] = useState('');
@@ -12,14 +11,12 @@ export function CustomCursor() {
   const cursorX = useMotionValue(-100);
   const cursorY = useMotionValue(-100);
 
-  const ringX = useSpring(cursorX, { stiffness: 280, damping: 28, mass: 0.4 });
-  const ringY = useSpring(cursorY, { stiffness: 280, damping: 28, mass: 0.4 });
+  const springX = useSpring(cursorX, { stiffness: 450, damping: 35 });
+  const springY = useSpring(cursorY, { stiffness: 450, damping: 35 });
 
   useEffect(() => {
     const finePointer = window.matchMedia('(pointer: fine)').matches;
     if (!finePointer) return;
-
-    const enableTimer = setTimeout(() => setEnabled(true), 0);
 
     const handleMove = (event: MouseEvent) => {
       cursorX.set(event.clientX);
@@ -37,7 +34,7 @@ export function CustomCursor() {
         if (customLabel !== null) {
           setLabel(customLabel);
         } else if (target.tagName.toLowerCase() === 'a') {
-          setLabel('EXPLORE');
+          setLabel('Explore');
         } else {
           setLabel('');
         }
@@ -54,53 +51,38 @@ export function CustomCursor() {
     document.addEventListener('mouseleave', handleLeave);
 
     return () => {
-      clearTimeout(enableTimer);
       window.removeEventListener('mousemove', handleMove);
       window.removeEventListener('mouseover', handleOver);
       document.removeEventListener('mouseleave', handleLeave);
     };
   }, [cursorX, cursorY]);
 
-  if (!enabled) return null;
-
   const hasLabel = hovering && label.length > 0;
+  const isDrag = label.toLowerCase().includes('drag');
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-[110] hidden md:block">
-      {/* Inner dot */}
+    <div className="pointer-events-none fixed inset-0 z-[110] hidden md:flex">
       <motion.div
-        style={{ x: cursorX, y: cursorY }}
-        animate={{
-          opacity: visible && !hasLabel ? 1 : 0,
-          scale: hovering ? 0.5 : 1,
-        }}
-        transition={{ duration: 0.15 }}
-        className="fixed left-0 top-0 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f2f0eb]"
-      />
-
-      {/* Trailing magnetic ring */}
-      <motion.div
-        style={{ x: ringX, y: ringY }}
+        style={{ x: springX, y: springY }}
+        initial={false}
         animate={{
           opacity: visible ? 1 : 0,
-          width: hasLabel ? 76 : hovering ? 44 : 28,
-          height: hasLabel ? 76 : hovering ? 44 : 28,
-          backgroundColor: hasLabel
-            ? 'rgba(242, 240, 235, 0.95)'
-            : 'rgba(242, 240, 235, 0)',
-          borderColor: hasLabel
-            ? 'rgba(242, 240, 235, 0.95)'
-            : hovering
-              ? 'rgba(242, 240, 235, 0.7)'
-              : 'rgba(242, 240, 235, 0.3)',
+          scale: visible ? (hasLabel ? 1 : hovering ? 0.85 : 0.45) : 0,
         }}
-        transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-        className="fixed left-0 top-0 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border"
+        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        className={`fixed left-0 top-0 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#0B1B4D]/90 text-white shadow-lg backdrop-blur-md transition-[padding,width,height] duration-200 ${
+          hasLabel ? 'h-10 gap-1.5 px-4' : 'h-7 w-7'
+        }`}
       >
         {hasLabel && (
-          <span className="font-mono text-[10px] font-medium tracking-[0.18em] text-[#080808]">
-            {label}
-          </span>
+          <>
+            <span className="text-[11px] font-medium uppercase tracking-[0.14em]">
+              {label}
+            </span>
+            <span aria-hidden="true" className="text-[11px] leading-none">
+              {isDrag ? '↔' : '↗'}
+            </span>
+          </>
         )}
       </motion.div>
     </div>

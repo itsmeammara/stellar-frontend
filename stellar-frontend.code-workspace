@@ -1,0 +1,11 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../stellar-backend"
+		}
+	],
+	"settings": {}
+}

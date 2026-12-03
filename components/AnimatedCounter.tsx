@@ -9,6 +9,7 @@ interface AnimatedCounterProps {
   suffix?: string;
   duration?: number;
   className?: string;
+  trigger?: boolean;
 }
 
 export function AnimatedCounter({
@@ -17,9 +18,11 @@ export function AnimatedCounter({
   suffix = '',
   duration = 1.6,
   className = '',
+  trigger,
 }: AnimatedCounterProps) {
   const ref = useRef<HTMLSpanElement>(null);
-  const isInView = useInView(ref, { once: false, amount: 0.25 });
+  const internalInView = useInView(ref, { once: false, amount: 0.25 });
+  const isActive = trigger !== undefined ? trigger : internalInView;
   const [displayValue, setDisplayValue] = useState(0);
 
   const decimals = Number.isInteger(value)
@@ -29,7 +32,7 @@ export function AnimatedCounter({
   useEffect(() => {
     let rafId = 0;
 
-    if (!isInView) {
+    if (!isActive) {
       rafId = requestAnimationFrame(() => {
         setDisplayValue(0);
       });
@@ -56,15 +59,15 @@ export function AnimatedCounter({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [isInView, value, duration]);
+  }, [isActive, value, duration]);
 
   const formatted =
     decimals > 0
-      ? displayValue.toLocaleString(undefined, {
+      ? displayValue.toLocaleString('en-US', {
           minimumFractionDigits: decimals,
           maximumFractionDigits: decimals,
         })
-      : Math.round(displayValue).toLocaleString();
+      : Math.round(displayValue).toLocaleString('en-US');
 
   return (
     <span ref={ref} className={className}>
