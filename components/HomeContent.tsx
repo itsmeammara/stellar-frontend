@@ -368,6 +368,36 @@ export function HomeContent({ projects }: HomeContentProps) {
   const capSpringX = useSpring(capCursorX, { stiffness: 400, damping: 32 });
   const capSpringY = useSpring(capCursorY, { stiffness: 400, damping: 32 });
 
+  const talkRef = useRef<HTMLElement>(null);
+  const { scrollYProgress: talkRawProgress } = useScroll({
+    target: talkRef,
+    offset: ['start 90%', 'center 45%'],
+  });
+  const talkSmoothProgress = useSpring(talkRawProgress, {
+    stiffness: 120,
+    damping: 26,
+    restDelta: 0.001,
+  });
+  const talkLeftX = useTransform(talkSmoothProgress, [0, 1], ['12%', '-6%']);
+  const talkRightX = useTransform(talkSmoothProgress, [0, 1], ['-12%', '6%']);
+  const talkBuildingY = useTransform(talkSmoothProgress, [0, 1], [24, -24]);
+  const talkBuildingScale = useTransform(
+    talkSmoothProgress,
+    [0, 1],
+    [1.08, 1],
+  );
+  const talkContentY = useTransform(talkSmoothProgress, [0.2, 0.85], [32, 0]);
+  const talkContentOpacity = useTransform(
+    talkSmoothProgress,
+    [0.2, 0.85],
+    [0, 1],
+  );
+  const talkContentScale = useTransform(
+    talkSmoothProgress,
+    [0.2, 0.85],
+    [0.96, 1],
+  );
+
   useEffect(() => {
     const viewport = capabilitiesViewportRef.current;
     const track = capabilitiesTrackRef.current;
@@ -1344,42 +1374,57 @@ export function HomeContent({ projects }: HomeContentProps) {
       </section>
 
       {/* 9. Let's Talk Real Estate (Framed CTA) */}
-      <section className="relative overflow-hidden bg-[#EEF4FA] px-6 py-28 md:px-12 md:py-36">
-        <div className="pointer-events-none absolute inset-y-8 left-0 hidden w-44 overflow-hidden rounded-r-sm md:block lg:w-64">
-          <Image
-            src={TALK_LEFT_IMAGE}
-            alt="New York facade"
-            fill
-            sizes="256px"
-            className="object-cover"
-          />
-        </div>
-        <div className="pointer-events-none absolute inset-y-8 right-0 hidden w-44 overflow-hidden rounded-l-sm md:block lg:w-64">
-          <Image
-            src={TALK_RIGHT_IMAGE}
-            alt="New York architecture"
-            fill
-            sizes="256px"
-            className="object-cover"
-          />
-        </div>
+      <section
+        ref={talkRef}
+        className="relative overflow-hidden bg-[#EEF4FA] px-6 py-28 md:px-12 md:py-36"
+      >
+        <motion.div
+          style={{ x: talkLeftX, y: talkBuildingY }}
+          className="pointer-events-none absolute inset-y-8 left-0 hidden w-44 overflow-hidden rounded-r-sm md:block lg:w-64"
+        >
+          <motion.div
+            style={{ scale: talkBuildingScale }}
+            className="relative h-full w-full"
+          >
+            <Image
+              src={TALK_LEFT_IMAGE}
+              alt="New York facade"
+              fill
+              sizes="256px"
+              className="object-cover"
+            />
+          </motion.div>
+        </motion.div>
+        <motion.div
+          style={{ x: talkRightX, y: talkBuildingY }}
+          className="pointer-events-none absolute inset-y-8 right-0 hidden w-44 overflow-hidden rounded-l-sm md:block lg:w-64"
+        >
+          <motion.div
+            style={{ scale: talkBuildingScale }}
+            className="relative h-full w-full"
+          >
+            <Image
+              src={TALK_RIGHT_IMAGE}
+              alt="New York architecture"
+              fill
+              sizes="256px"
+              className="object-cover"
+            />
+          </motion.div>
+        </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 28 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: false, amount: 0.15 }}
-          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          style={{
+            y: talkContentY,
+            opacity: talkContentOpacity,
+            scale: talkContentScale,
+          }}
           className="relative z-10 mx-auto max-w-2xl text-center"
         >
           <h2 className="font-sans text-4xl font-light leading-[1.08] tracking-tight text-[#111111] sm:text-6xl">
-            <WaveBlock>
-              <WaveWords text="Let's" />
-              <WaveWords
-                text="talk"
-                className="font-serif italic text-[#0B1B4D]"
-              />
-              <WaveWords text="Real Estate" />
-            </WaveBlock>
+            Let&apos;s{' '}
+            <span className="font-serif italic text-[#0B1B4D]">talk</span>{' '}
+            Real Estate
           </h2>
 
           <p className="mx-auto mt-6 max-w-lg text-sm leading-relaxed text-zinc-600 sm:text-base">
