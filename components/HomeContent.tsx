@@ -3,6 +3,7 @@
 import {
   AnimatePresence,
   motion,
+  useInView,
   useScroll,
   useSpring,
   useTransform,
@@ -320,6 +321,8 @@ export function HomeContent({ projects }: HomeContentProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const heroRef = useRef<HTMLElement | null>(null);
   const whatWeDoRef = useRef<HTMLElement>(null);
+  const backyardRef = useRef<HTMLElement>(null);
+  const isBackyardInView = useInView(backyardRef, { once: true, amount: 0.15 });
 
   const { scrollYProgress: whatWeDoRawProgress } = useScroll({
     target: whatWeDoRef,
@@ -660,18 +663,28 @@ export function HomeContent({ projects }: HomeContentProps) {
       </section>
 
       {/* 3. Explore Our Backyard (Interactive Boroughs Section) */}
-      <section className="border-t border-black/10 bg-white px-6 py-24 md:px-12 md:py-32">
+      <section
+        ref={backyardRef}
+        className="border-t border-black/10 bg-white px-6 py-24 md:px-12 md:py-32"
+      >
         <div className="mx-auto grid max-w-7xl items-start gap-12 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-6">
-            <Reveal>
-              <h2 className="font-sans text-4xl font-light leading-[1.08] tracking-tight text-[#111111] sm:text-5xl md:text-6xl">
-                Explore our
-                <br />
-                <span className="font-serif italic text-[#0B1B4D]">
-                  backyard
-                </span>
-              </h2>
-            </Reveal>
+            <motion.h2
+              initial={{ opacity: 0, y: 24 }}
+              animate={
+                isBackyardInView
+                  ? { opacity: 1, y: 0 }
+                  : { opacity: 0, y: 24 }
+              }
+              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+              className="font-sans text-4xl font-light leading-[1.08] tracking-tight text-[#111111] sm:text-5xl md:text-6xl"
+            >
+              Explore our
+              <br />
+              <span className="font-serif italic text-[#0B1B4D]">
+                backyard
+              </span>
+            </motion.h2>
 
             <div className="mt-12 border-t border-black/15">
               {BOROUGHS.map((borough, index) => {
@@ -680,68 +693,120 @@ export function HomeContent({ projects }: HomeContentProps) {
                   <motion.button
                     key={borough.name}
                     type="button"
-                    initial={{ opacity: 0, y: 32 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 'some' }}
+                    initial={{ opacity: 0, y: 24 }}
+                    animate={
+                      isBackyardInView
+                        ? { opacity: 1, y: 0 }
+                        : { opacity: 0, y: 24 }
+                    }
                     transition={{
-                      duration: 0.7,
-                      delay: index * 0.06,
-                      ease: [0.16, 1, 0.3, 1],
+                      duration: 0.65,
+                      delay: 0.08 + index * 0.06,
+                      ease: [0.22, 1, 0.36, 1],
                     }}
                     onMouseEnter={() => setActiveBoroughIndex(index)}
+                    onFocus={() => setActiveBoroughIndex(index)}
                     onClick={() => setActiveBoroughIndex(index)}
-                    className={`group flex w-full items-center justify-between border-b border-black/15 py-5 text-left transition-colors ${
+                    className={`group flex w-full items-center justify-between border-b py-5 text-left transition-colors duration-300 ${
                       isActive
                         ? 'border-[#0B1B4D] text-[#0B1B4D]'
-                        : 'text-[#111111] hover:border-[#0B1B4D] hover:text-[#0B1B4D]'
+                        : 'border-black/15 text-[#111111] hover:border-[#0B1B4D] hover:text-[#0B1B4D]'
                     }`}
                   >
-                    <span className="font-serif text-2xl font-light transition-transform duration-300 group-hover:translate-x-2 sm:text-3xl">
+                    <span
+                      className={`font-serif text-2xl font-light transition-transform duration-300 sm:text-3xl ${
+                        isActive
+                          ? 'translate-x-2'
+                          : 'group-hover:translate-x-2'
+                      }`}
+                    >
                       {borough.name}
                     </span>
-                    <span
-                      className={`font-mono text-sm transition-transform duration-300 ${
+                    <motion.span
+                      animate={{ rotate: isActive ? -45 : 0 }}
+                      transition={{
+                        duration: 0.35,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                      className={`inline-block font-mono text-sm transition-colors duration-300 ${
                         isActive
-                          ? 'translate-x-1.5 text-[#0B1B4D]'
-                          : 'text-zinc-400 group-hover:translate-x-1.5 group-hover:text-[#0B1B4D]'
+                          ? 'text-[#0B1B4D]'
+                          : 'text-zinc-400 group-hover:text-[#0B1B4D]'
                       }`}
                     >
                       →
-                    </span>
+                    </motion.span>
                   </motion.button>
                 );
               })}
             </div>
 
-            <Reveal delay={0.12}>
-              <p className="mt-10 max-w-md text-sm leading-relaxed text-zinc-600 sm:text-base">
-                From quiet corners to bustling avenues, see what&apos;s
-                available across our New York portfolio.
-              </p>
-              <div className="mt-6">
-                <Link
-                  href="/properties"
-                  className="group inline-flex items-center gap-3 rounded-full border border-[#0B1B4D]/30 px-7 py-3.5 font-mono text-xs font-medium uppercase tracking-[0.18em] text-[#0B1B4D] transition-all duration-300 hover:-translate-y-1 hover:bg-[#0B1B4D] hover:text-white"
-                >
-                  <span>View all neighborhoods</span>
-                  <span className="transition-transform duration-300 group-hover:translate-x-1.5">
-                    →
-                  </span>
-                </Link>
-              </div>
-            </Reveal>
+            <motion.p
+              initial={{ opacity: 0, y: 24 }}
+              animate={
+                isBackyardInView
+                  ? { opacity: 1, y: 0 }
+                  : { opacity: 0, y: 24 }
+              }
+              transition={{
+                duration: 0.65,
+                delay: 0.38,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="mt-10 max-w-md text-sm leading-relaxed text-zinc-600 sm:text-base"
+            >
+              From quiet corners to bustling avenues, see what&apos;s
+              available across our New York portfolio.
+            </motion.p>
+            <motion.div
+              initial={{ opacity: 0, y: 24 }}
+              animate={
+                isBackyardInView
+                  ? { opacity: 1, y: 0 }
+                  : { opacity: 0, y: 24 }
+              }
+              transition={{
+                duration: 0.65,
+                delay: 0.44,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="mt-6"
+            >
+              <Link
+                href="/properties"
+                className="group inline-flex items-center gap-3 rounded-full border border-[#0B1B4D]/30 px-7 py-3.5 font-mono text-xs font-medium uppercase tracking-[0.18em] text-[#0B1B4D] transition-all duration-300 hover:-translate-y-1 hover:bg-[#0B1B4D] hover:text-white"
+              >
+                <span>View all neighborhoods</span>
+                <span className="transition-transform duration-300 group-hover:translate-x-1.5">
+                  →
+                </span>
+              </Link>
+            </motion.div>
           </div>
 
-          <Reveal delay={0.1} className="lg:col-span-6">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={
+              isBackyardInView
+                ? { opacity: 1, y: 0 }
+                : { opacity: 0, y: 24 }
+            }
+            transition={{
+              duration: 0.7,
+              delay: 0.12,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="lg:col-span-6"
+          >
             <div className="group relative aspect-[4/5] w-full overflow-hidden rounded-sm bg-zinc-100">
-              <AnimatePresence mode="wait">
+              <AnimatePresence initial={false}>
                 <motion.div
                   key={activeBorough.name}
-                  initial={{ opacity: 0, scale: 1.04 }}
+                  initial={{ opacity: 0, scale: 1.05 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                  className="relative h-full w-full"
+                  transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute inset-0"
                 >
                   <Image
                     src={activeBorough.imageUrl}
@@ -761,7 +826,7 @@ export function HomeContent({ projects }: HomeContentProps) {
                 </motion.div>
               </AnimatePresence>
             </div>
-          </Reveal>
+          </motion.div>
         </div>
       </section>
 
