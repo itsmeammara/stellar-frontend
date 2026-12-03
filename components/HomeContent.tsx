@@ -4,6 +4,7 @@ import {
   AnimatePresence,
   motion,
   useInView,
+  useMotionValue,
   useScroll,
   useSpring,
   useTransform,
@@ -348,6 +349,41 @@ export function HomeContent({ projects }: HomeContentProps) {
   const keyFiguresRef = useRef<HTMLElement>(null);
   const keyFiguresGridRef = useRef<HTMLDivElement>(null);
   const isGridInView = useInView(keyFiguresGridRef, { once: true, amount: 0.2 });
+
+  const capabilitiesSectionRef = useRef<HTMLElement>(null);
+  const capabilitiesViewportRef = useRef<HTMLDivElement>(null);
+  const capabilitiesTrackRef = useRef<HTMLDivElement>(null);
+  const isCapabilitiesInView = useInView(capabilitiesSectionRef, {
+    once: true,
+    amount: 0.15,
+  });
+  const [capDragWidth, setCapDragWidth] = useState(0);
+  const [isDraggingCap, setIsDraggingCap] = useState(false);
+  const [capCursorActive, setCapCursorActive] = useState(false);
+  const [capMouseDown, setCapMouseDown] = useState(false);
+  const capHasDraggedRef = useRef(false);
+
+  const capCursorX = useMotionValue(-100);
+  const capCursorY = useMotionValue(-100);
+  const capSpringX = useSpring(capCursorX, { stiffness: 400, damping: 32 });
+  const capSpringY = useSpring(capCursorY, { stiffness: 400, damping: 32 });
+
+  useEffect(() => {
+    const viewport = capabilitiesViewportRef.current;
+    const track = capabilitiesTrackRef.current;
+    if (!viewport || !track) return;
+
+    const measure = () => {
+      const overflow = Math.max(0, track.scrollWidth - viewport.clientWidth);
+      setCapDragWidth(overflow);
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(viewport);
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, []);
 
   const { scrollYProgress: keyFiguresRawProgress } = useScroll({
     target: keyFiguresRef,
@@ -1078,65 +1114,152 @@ export function HomeContent({ projects }: HomeContentProps) {
       </div>
 
       {/* 7. Our Capabilities (Horizontal 4-Card Carousel) */}
-      <section className="bg-white px-6 py-24 md:px-12 md:py-32">
+      <section
+        ref={capabilitiesSectionRef}
+        className="bg-white px-6 py-24 md:px-12 md:py-32"
+      >
         <div className="mx-auto max-w-7xl">
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-            <h2 className="font-sans text-4xl font-light tracking-tight text-[#111111] sm:text-6xl">
-              <WaveBlock>
-                <WaveWords text="Our" />
-                <WaveWords
-                  text="capabilities"
-                  className="font-serif italic text-[#0B1B4D]"
-                />
-              </WaveBlock>
-            </h2>
-            <Reveal>
-              <p className="max-w-sm text-sm leading-relaxed text-zinc-600 sm:text-base">
-                A full-service, hands-on approach to New York real estate.
-              </p>
-            </Reveal>
+            <motion.h2
+              initial={{ opacity: 0, y: 24 }}
+              animate={
+                isCapabilitiesInView
+                  ? { opacity: 1, y: 0 }
+                  : { opacity: 0, y: 24 }
+              }
+              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+              className="font-sans text-4xl font-light tracking-tight text-[#111111] sm:text-6xl"
+            >
+              Our{' '}
+              <span className="font-serif italic text-[#0B1B4D]">
+                capabilities
+              </span>
+            </motion.h2>
+            <motion.p
+              initial={{ opacity: 0, y: 24 }}
+              animate={
+                isCapabilitiesInView
+                  ? { opacity: 1, y: 0 }
+                  : { opacity: 0, y: 24 }
+              }
+              transition={{
+                duration: 0.7,
+                delay: 0.08,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="max-w-sm text-sm leading-relaxed text-zinc-600 sm:text-base"
+            >
+              A full-service, hands-on approach to New York real estate.
+            </motion.p>
           </div>
 
-          <div className="mt-14 flex gap-6 overflow-x-auto pb-4">
-            {CAPABILITY_CARDS.map((card, index) => (
-              <motion.div
-                key={card.title}
-                initial={{ opacity: 0, y: 28 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: false, amount: 0.15 }}
-                transition={{
-                  duration: 0.65,
-                  delay: index * 0.08,
-                  ease: [0.16, 1, 0.3, 1],
-                }}
-                className="w-[270px] shrink-0 sm:w-[300px] lg:flex-1"
-              >
-                <Link
-                  href={card.href}
-                  className="group relative block aspect-[3/4] w-full overflow-hidden rounded-sm bg-zinc-100"
+          <div
+            ref={capabilitiesViewportRef}
+            onMouseEnter={(e) => {
+              capCursorX.set(e.clientX);
+              capCursorY.set(e.clientY);
+              setCapCursorActive(true);
+            }}
+            onMouseMove={(e) => {
+              capCursorX.set(e.clientX);
+              capCursorY.set(e.clientY);
+              if (!capCursorActive) setCapCursorActive(true);
+            }}
+            onMouseDown={() => setCapMouseDown(true)}
+            onMouseUp={() => setCapMouseDown(false)}
+            onMouseLeave={() => {
+              setCapCursorActive(false);
+              setCapMouseDown(false);
+            }}
+            className="relative mt-14 cursor-grab overflow-hidden pb-4 select-none active:cursor-grabbing"
+          >
+            {/* Custom 'Drag' cursor pill (desktop only) */}
+            <motion.div
+              aria-hidden="true"
+              style={{ x: capSpringX, y: capSpringY }}
+              initial={false}
+              animate={{
+                scale: capCursorActive ? (capMouseDown ? 0.88 : 1) : 0,
+                opacity: capCursorActive ? 1 : 0,
+              }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-none fixed left-0 top-0 z-50 hidden -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#0B1B4D] px-5 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-white shadow-xl md:flex"
+            >
+              Drag
+            </motion.div>
+
+            <motion.div
+              ref={capabilitiesTrackRef}
+              drag="x"
+              dragConstraints={{ left: -capDragWidth, right: 0 }}
+              dragElastic={0.12}
+              dragTransition={{ bounceStiffness: 300, bounceDamping: 30 }}
+              onDragStart={() => {
+                capHasDraggedRef.current = true;
+                setIsDraggingCap(true);
+              }}
+              onDragEnd={() => {
+                setIsDraggingCap(false);
+                setTimeout(() => {
+                  capHasDraggedRef.current = false;
+                }, 80);
+              }}
+              className="flex w-max gap-6"
+            >
+              {CAPABILITY_CARDS.map((card, index) => (
+                <motion.div
+                  key={card.title}
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={
+                    isCapabilitiesInView
+                      ? {
+                          opacity: 1,
+                          y: 0,
+                          scale: isDraggingCap ? 0.98 : 1,
+                        }
+                      : { opacity: 0, y: 24, scale: 1 }
+                  }
+                  transition={{
+                    duration: 0.65,
+                    delay: 0.1 + index * 0.08,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="w-[270px] shrink-0 sm:w-[320px] md:w-[340px]"
                 >
-                  <Image
-                    src={card.imageUrl}
-                    alt={card.title}
-                    fill
-                    sizes="(max-width: 768px) 270px, 25vw"
-                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-[#0B1B4D]/85 via-[#0B1B4D]/20 to-transparent"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-6 text-white">
-                    <h3 className="font-serif text-2xl font-light leading-snug text-white">
-                      {card.title}
-                    </h3>
-                    <span className="font-mono text-sm text-white transition-transform duration-300 group-hover:translate-x-1.5">
-                      →
-                    </span>
-                  </div>
-                </Link>
-              </motion.div>
-            ))}
+                  <Link
+                    href={card.href}
+                    draggable={false}
+                    onClick={(e) => {
+                      if (capHasDraggedRef.current) {
+                        e.preventDefault();
+                      }
+                    }}
+                    className="group relative block aspect-[3/4] w-full overflow-hidden rounded-sm bg-zinc-100"
+                  >
+                    <Image
+                      src={card.imageUrl}
+                      alt={card.title}
+                      fill
+                      draggable={false}
+                      sizes="(max-width: 768px) 270px, 340px"
+                      className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-[#0B1B4D]/85 via-[#0B1B4D]/20 to-transparent"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-6 text-white">
+                      <h3 className="font-serif text-2xl font-light leading-snug text-white">
+                        {card.title}
+                      </h3>
+                      <span className="font-mono text-sm text-white transition-transform duration-300 group-hover:translate-x-1.5">
+                        →
+                      </span>
+                    </div>
+                  </Link>
+                </motion.div>
+              ))}
+            </motion.div>
           </div>
         </div>
       </section>
