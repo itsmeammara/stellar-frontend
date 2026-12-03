@@ -80,6 +80,8 @@ export function Navbar() {
   const [portalModalOpen, setPortalModalOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [isHidden, setIsHidden] = useState(false);
+  const lastScrollY = useRef(0);
 
   useEffect(() => {
     const timer = setTimeout(() => setMounted(true), 0);
@@ -115,9 +117,21 @@ export function Navbar() {
 
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 40);
+      const currentY = window.scrollY;
+      setScrolled(currentY > 40);
+
+      if (currentY <= 100) {
+        setIsHidden(false);
+      } else if (currentY > lastScrollY.current + 4) {
+        setIsHidden(true);
+      } else if (currentY < lastScrollY.current - 4) {
+        setIsHidden(false);
+      }
+
+      lastScrollY.current = currentY;
     };
 
+    lastScrollY.current = window.scrollY;
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
@@ -157,15 +171,19 @@ export function Navbar() {
 
   const isHome = pathname === '/';
   const isTransparent = isHome && !scrolled && !activeDropdown && !mobileOpen;
+  const shouldHide = isHidden && !activeDropdown && !mobileOpen;
 
   return (
-    <header
+    <motion.header
+      initial={false}
+      animate={{ y: shouldHide ? '-100%' : '0%' }}
+      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
       onMouseLeave={() => setActiveDropdown(null)}
-      className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${mobileOpen
+      className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${mobileOpen
         ? 'border-b border-white/15 bg-[#0B1B4D] text-white'
         : isTransparent
           ? 'border-b border-transparent bg-transparent text-white'
-          : 'border-b border-black/10 bg-white/95 text-[#111111] backdrop-blur-md'
+          : 'border-b border-black/10 bg-white/95 text-[#0B1B4D] shadow-sm backdrop-blur-md'
         }`}
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 md:px-12">
@@ -177,7 +195,7 @@ export function Navbar() {
           }}
           className={`font-sans text-sm font-semibold uppercase tracking-[0.28em] transition-colors ${mobileOpen || isTransparent
             ? 'text-white hover:text-white/80'
-            : 'text-[#111111] hover:text-[#0B1B4D]'
+            : 'text-[#0B1B4D] hover:text-[#0B1B4D]/75'
             }`}
         >
           STELLAR
@@ -197,7 +215,7 @@ export function Navbar() {
               ? 'text-[#0B1B4D]'
               : isTransparent
                 ? 'text-white hover:text-white/75'
-                : 'text-[#111111] hover:text-[#0B1B4D]'
+                : 'text-[#0B1B4D] hover:text-[#0B1B4D]/70'
               }`}
           >
             Company
@@ -212,7 +230,7 @@ export function Navbar() {
               ? 'text-[#0B1B4D]'
               : isTransparent
                 ? 'text-white hover:text-white/75'
-                : 'text-[#111111] hover:text-[#0B1B4D]'
+                : 'text-[#0B1B4D] hover:text-[#0B1B4D]/70'
               }`}
           >
             Capabilities
@@ -227,7 +245,7 @@ export function Navbar() {
               ? 'text-[#0B1B4D]'
               : isTransparent
                 ? 'text-white hover:text-white/75'
-                : 'text-[#111111] hover:text-[#0B1B4D]'
+                : 'text-[#0B1B4D] hover:text-[#0B1B4D]/70'
               }`}
           >
             Rentals
@@ -241,8 +259,8 @@ export function Navbar() {
               setPortalModalOpen(true);
             }}
             className={`rounded-full border px-4 py-1.5 text-xs font-medium transition-colors ${isTransparent
-              ? 'border-white/50 text-white hover:border-white hover:bg-white hover:text-[#111111]'
-              : 'border-black/15 text-[#111111] hover:border-[#0B1B4D] hover:bg-[#0B1B4D] hover:text-white'
+              ? 'border-white/50 text-white hover:border-white hover:bg-white hover:text-[#0B1B4D]'
+              : 'border-[#0B1B4D]/25 text-[#0B1B4D] hover:border-[#0B1B4D] hover:bg-[#0B1B4D] hover:text-white'
               }`}
           >
             Portal
@@ -262,7 +280,7 @@ export function Navbar() {
               ? 'translate-y-2 rotate-45 bg-white'
               : isTransparent
                 ? 'bg-white'
-                : 'bg-[#111111]'
+                : 'bg-[#0B1B4D]'
               }`}
           />
           <span
@@ -270,7 +288,7 @@ export function Navbar() {
               ? 'opacity-0'
               : isTransparent
                 ? 'bg-white'
-                : 'bg-[#111111]'
+                : 'bg-[#0B1B4D]'
               }`}
           />
           <span
@@ -278,7 +296,7 @@ export function Navbar() {
               ? '-translate-y-2 -rotate-45 bg-white'
               : isTransparent
                 ? 'bg-white'
-                : 'bg-[#111111]'
+                : 'bg-[#0B1B4D]'
               }`}
           />
         </button>
@@ -862,6 +880,6 @@ export function Navbar() {
           </AnimatePresence>,
           document.body,
         )}
-    </header>
+    </motion.header>
   );
 }

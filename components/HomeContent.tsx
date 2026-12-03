@@ -21,6 +21,29 @@ interface HomeContentProps {
 const HERO_POSTER_URL =
   'https://images.unsplash.com/photo-1534430480872-3498386e7856?auto=format&fit=crop&w=2000&q=85';
 
+const HERO_HIGHLIGHTS = [
+  {
+    label: 'Approach',
+    title: 'Long-Term Vision Across Five Boroughs',
+    href: '/approach',
+    imageUrl:
+      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=400&q=80',
+  },
+  {
+    label: 'Affordable Housing',
+    title: 'We Build Housing That Supports All New Yorkers',
+    href: '/purpose',
+    imageUrl: '/images/affordable-housing-hero.jpg',
+  },
+  {
+    label: 'New Development',
+    title: 'Designing Modern Landmarks for City Living',
+    href: '/capabilities/development-and-construction',
+    imageUrl:
+      'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=400&q=80',
+  },
+];
+
 const COMMUNITY_BANNER_URL =
   'https://images.unsplash.com/photo-1522083165195-3424ed129620?auto=format&fit=crop&w=2000&q=85';
 
@@ -212,8 +235,12 @@ function CommunityParallaxInner({
 
 export function HomeContent({ projects }: HomeContentProps) {
   const [activeBoroughIndex, setActiveBoroughIndex] = useState(0);
+  const [activeHighlightIndex, setActiveHighlightIndex] = useState(0);
+  const [isHighlightPaused, setIsHighlightPaused] = useState(false);
+  const [showFloatingCta, setShowFloatingCta] = useState(false);
   const [mounted, setMounted] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const heroRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setMounted(true), 0);
@@ -222,6 +249,26 @@ export function HomeContent({ projects }: HomeContentProps) {
       videoRef.current.muted = true;
     }
     return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (isHighlightPaused) return;
+    const interval = setInterval(() => {
+      setActiveHighlightIndex((prev) => (prev + 1) % HERO_HIGHLIGHTS.length);
+    }, 4500);
+    return () => clearInterval(interval);
+  }, [isHighlightPaused]);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (!heroRef.current) return;
+      const rect = heroRef.current.getBoundingClientRect();
+      setShowFloatingCta(rect.bottom <= 100);
+    };
+
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   const { scrollY } = useScroll();
@@ -233,6 +280,7 @@ export function HomeContent({ projects }: HomeContentProps) {
   const communityRef = useRef<HTMLDivElement | null>(null);
 
   const activeBorough = BOROUGHS[activeBoroughIndex];
+  const activeHighlight = HERO_HIGHLIGHTS[activeHighlightIndex];
   const featuredItems =
     projects.length > 0
       ? projects.slice(0, 4).map((project) => ({
@@ -246,7 +294,10 @@ export function HomeContent({ projects }: HomeContentProps) {
   return (
     <div className="overflow-x-clip bg-white text-[#111111]">
       {/* 1. Hero Section */}
-      <section className="relative -mt-16 flex min-h-screen flex-col justify-between overflow-hidden px-6 pb-12 pt-32 text-white md:px-12 md:pb-16">
+      <section
+        ref={heroRef}
+        className="relative -mt-16 flex min-h-screen flex-col justify-between overflow-hidden px-6 pb-12 pt-32 text-white md:px-12 md:pb-16"
+      >
         <div className="absolute inset-0 overflow-hidden bg-[#0B1B4D]">
           <motion.div
             style={{ y: heroImageY, scale: heroImageScale }}
@@ -362,23 +413,59 @@ export function HomeContent({ projects }: HomeContentProps) {
                 delay: 0.45,
                 ease: [0.16, 1, 0.3, 1],
               }}
+              onMouseEnter={() => setIsHighlightPaused(true)}
+              onMouseLeave={() => setIsHighlightPaused(false)}
               className="ml-auto flex w-full max-w-xs flex-col gap-3 sm:max-w-sm"
             >
               <Link
-                href="/purpose"
-                className="group block rounded-sm border border-white/20 bg-black/55 p-6 backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-white/50 hover:bg-black/75"
+                href={activeHighlight.href}
+                className="group block overflow-hidden rounded-sm border border-white/20 bg-black/55 p-5 backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-white/50 hover:bg-black/75"
               >
-                <div className="flex items-center justify-between gap-4">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/75">
-                    Affordable Housing
-                  </span>
-                  <span className="font-mono text-xs text-white transition-transform duration-300 group-hover:translate-x-1.5">
-                    →
-                  </span>
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={activeHighlight.label}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                  >
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/75">
+                        {activeHighlight.label}
+                      </span>
+                      <span className="font-mono text-xs text-white transition-transform duration-300 group-hover:translate-x-1.5">
+                        →
+                      </span>
+                    </div>
+                    <div className="mt-3 flex items-center gap-4">
+                      <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-sm bg-white/10">
+                        <Image
+                          src={activeHighlight.imageUrl}
+                          alt={activeHighlight.label}
+                          fill
+                          sizes="64px"
+                          className="object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      </div>
+                      <p className="font-serif text-lg font-light leading-snug text-white sm:text-xl">
+                        {activeHighlight.title}
+                      </p>
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+
+                <div className="mt-4 flex items-center gap-1.5">
+                  {HERO_HIGHLIGHTS.map((item, idx) => (
+                    <span
+                      key={item.label}
+                      className={`h-0.5 rounded-full transition-all duration-300 ${
+                        idx === activeHighlightIndex
+                          ? 'w-6 bg-white'
+                          : 'w-2.5 bg-white/30'
+                      }`}
+                    />
+                  ))}
                 </div>
-                <p className="mt-3 font-serif text-xl font-light leading-snug text-white sm:text-2xl">
-                  We Build Housing That Supports All New Yorkers
-                </p>
               </Link>
 
               <Link
@@ -881,12 +968,24 @@ export function HomeContent({ projects }: HomeContentProps) {
       </section>
 
       {/* Floating Bottom-Right Rent With Us Pill */}
-      <Link
-        href="/properties"
-        className="fixed bottom-6 right-6 z-40 rounded-full bg-[#0B1B4D] px-6 py-3 font-sans text-xs font-medium tracking-wide text-white shadow-lg transition-all duration-300 hover:-translate-y-1 hover:bg-[#13296b] hover:shadow-xl"
-      >
-        Rent with us
-      </Link>
+      <AnimatePresence initial={false}>
+        {showFloatingCta && (
+          <motion.div
+            initial={{ opacity: 0, y: 16, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.95 }}
+            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+            className="fixed bottom-6 right-6 z-40"
+          >
+            <Link
+              href="/properties"
+              className="inline-flex items-center gap-2 rounded-full bg-[#0B1B4D] px-6 py-3 font-sans text-xs font-medium tracking-wide text-white shadow-lg transition-all duration-300 hover:-translate-y-1 hover:bg-[#13296b] hover:shadow-xl"
+            >
+              <span>Rent with us</span>
+            </Link>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
