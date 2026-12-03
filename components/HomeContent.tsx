@@ -314,7 +314,9 @@ function CommunityParallaxInner({
 }
 
 export function HomeContent({ projects }: HomeContentProps) {
-  const [activeBoroughIndex, setActiveBoroughIndex] = useState(0);
+  const [layerStack, setLayerStack] = useState<
+    Array<{ id: number; boroughIndex: number }>
+  >([{ id: 0, boroughIndex: 0 }]);
   const [activeHighlightIndex, setActiveHighlightIndex] = useState(0);
   const [isHighlightPaused, setIsHighlightPaused] = useState(false);
   const [showFloatingCta, setShowFloatingCta] = useState(false);
@@ -324,6 +326,25 @@ export function HomeContent({ projects }: HomeContentProps) {
   const whatWeDoRef = useRef<HTMLElement>(null);
   const backyardRef = useRef<HTMLElement>(null);
   const isBackyardInView = useInView(backyardRef, { once: true, amount: 0.15 });
+  const { scrollYProgress: backyardRawProgress } = useScroll({
+    target: backyardRef,
+    offset: ['start end', 'end start'],
+  });
+  const backyardSmoothProgress = useSpring(backyardRawProgress, {
+    stiffness: 120,
+    damping: 26,
+    restDelta: 0.001,
+  });
+  const backyardRotateX = useTransform(
+    backyardSmoothProgress,
+    [0, 0.5, 1],
+    [5, 0, -5],
+  );
+  const backyardImageY = useTransform(
+    backyardSmoothProgress,
+    [0, 1],
+    ['-8%', '8%'],
+  );
   const keyFiguresRef = useRef<HTMLElement>(null);
   const keyFiguresGridRef = useRef<HTMLDivElement>(null);
   const isGridInView = useInView(keyFiguresGridRef, { once: true, amount: 0.2 });
@@ -402,7 +423,14 @@ export function HomeContent({ projects }: HomeContentProps) {
 
   const communityRef = useRef<HTMLDivElement | null>(null);
 
-  const activeBorough = BOROUGHS[activeBoroughIndex];
+  const activeBoroughIndex = layerStack[layerStack.length - 1].boroughIndex;
+  const handleSelectBorough = (index: number) => {
+    setLayerStack((prev) => {
+      const current = prev[prev.length - 1];
+      if (current && current.boroughIndex === index) return prev;
+      return [...prev.slice(-3), { id: Date.now() + index, boroughIndex: index }];
+    });
+  };
   const activeHighlight = HERO_HIGHLIGHTS[activeHighlightIndex];
   const featuredItems =
     projects.length > 0
@@ -715,7 +743,7 @@ export function HomeContent({ projects }: HomeContentProps) {
               </span>
             </motion.h2>
 
-            <div className="mt-12 border-t border-black/15">
+            <div className="relative z-10 mt-12 border-t border-black/15">
               {BOROUGHS.map((borough, index) => {
                 const isActive = activeBoroughIndex === index;
                 return (
@@ -733,10 +761,10 @@ export function HomeContent({ projects }: HomeContentProps) {
                       delay: 0.08 + index * 0.06,
                       ease: [0.22, 1, 0.36, 1],
                     }}
-                    onMouseEnter={() => setActiveBoroughIndex(index)}
-                    onFocus={() => setActiveBoroughIndex(index)}
-                    onClick={() => setActiveBoroughIndex(index)}
-                    className={`group flex w-full items-center justify-between border-b py-5 text-left transition-colors duration-300 ${
+                    onMouseEnter={() => handleSelectBorough(index)}
+                    onFocus={() => handleSelectBorough(index)}
+                    onClick={() => handleSelectBorough(index)}
+                    className={`group flex w-full cursor-pointer items-center justify-between border-b py-5 text-left transition-colors duration-300 ${
                       isActive
                         ? 'border-[#0B1B4D] text-[#0B1B4D]'
                         : 'border-black/15 text-[#111111] hover:border-[#0B1B4D] hover:text-[#0B1B4D]'
@@ -825,36 +853,52 @@ export function HomeContent({ projects }: HomeContentProps) {
               delay: 0.12,
               ease: [0.22, 1, 0.36, 1],
             }}
+            style={{ perspective: 1200 }}
             className="lg:col-span-6"
           >
-            <div className="group relative aspect-[4/5] w-full overflow-hidden rounded-sm bg-zinc-100">
-              <AnimatePresence initial={false}>
-                <motion.div
-                  key={activeBorough.name}
-                  initial={{ opacity: 0, scale: 1.05 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute inset-0"
-                >
-                  <Image
-                    src={activeBorough.imageUrl}
-                    alt={`${activeBorough.name} New York skyline`}
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 50vw"
-                    className="object-cover transition-transform duration-700 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent p-6 text-white">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/75">
-                      {activeBorough.name}
-                    </p>
-                    <p className="mt-1 font-serif text-xl font-light text-white">
-                      {activeBorough.caption}
-                    </p>
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-            </div>
+            <motion.div
+              style={{ rotateX: backyardRotateX }}
+              className="group relative aspect-[4/5] w-full overflow-hidden rounded-sm bg-zinc-100"
+            >
+              {layerStack.map((layer) => {
+                const borough = BOROUGHS[layer.boroughIndex];
+                const isInitialLayer = layer.id === 0;
+                return (
+                  <motion.div
+                    key={layer.id}
+                    initial={
+                      isInitialLayer
+                        ? false
+                        : { clipPath: 'inset(100% 100% 0% 0%)', scale: 1.08 }
+                    }
+                    animate={{ clipPath: 'inset(0% 0% 0% 0%)', scale: 1 }}
+                    transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute inset-0"
+                  >
+                    <motion.div
+                      style={{ y: backyardImageY, scale: 1.15 }}
+                      className="relative h-full w-full"
+                    >
+                      <Image
+                        src={borough.imageUrl}
+                        alt={`${borough.name} New York skyline`}
+                        fill
+                        sizes="(max-width: 1024px) 100vw, 50vw"
+                        className="object-cover"
+                      />
+                    </motion.div>
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent p-6 text-white">
+                      <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/75">
+                        {borough.name}
+                      </p>
+                      <p className="mt-1 font-serif text-xl font-light text-white">
+                        {borough.caption}
+                      </p>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </motion.div>
           </motion.div>
         </div>
       </section>
